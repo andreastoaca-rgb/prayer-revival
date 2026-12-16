@@ -51,9 +51,11 @@ function getCurrentWeekDates() {
   monday.setHours(0, 0, 0, 0);
   monday.setDate(now.getDate() + diffToMonday);
 
-return DAYS_DE.map((name, index) => {
+  return DAYS_DE.map((name, index) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + index);
+    d.setHours(0, 0, 0, 0);
+
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const dayNum = String(d.getDate()).padStart(2, '0');
@@ -63,6 +65,7 @@ return DAYS_DE.map((name, index) => {
       month: '2-digit',
       year: 'numeric'
     });
+
     return {
       index,
       name,
@@ -166,10 +169,21 @@ export function App() {
   const [secondsLeft, setSecondsLeft] = useState(3600);
   const [timerRunning, setTimerRunning] = useState(false);
 
-  const showToast = (type, text) => {
+  const showToast = useCallback((type, text) => {
     setFeedbackMsg({ type, text });
     setTimeout(() => setFeedbackMsg(null), 5000);
-  };
+  }, []);
+
+  const isSlotPast = useCallback(
+    (dayIso, hour) => {
+      const dayObj = weekDays.find((d) => d.iso === dayIso);
+      if (!dayObj || !dayObj.date) return false;
+      const slotEnd = new Date(dayObj.date);
+      slotEnd.setHours(hour, 59, 59, 999);
+      return slotEnd < new Date();
+    },
+    [weekDays]
+  );
 
   // Load all data from Supabase
   const fetchAllData = useCallback(async () => {
@@ -328,7 +342,7 @@ export function App() {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [timerRunning, userProfile, fetchUserSessions]);
+  }, [timerRunning, userProfile, fetchUserSessions, showToast]);
 
   // Metrics
   const totalWeekSlots = 168;
@@ -363,9 +377,7 @@ export function App() {
 
   const userSupportedRequests = useMemo(() => {
     if (!userProfile) return [];
-    return requests.filter((r) =>
-      r.supporters.some((s) => s.uid === userProfile.id || s.name === userProfile.name)
-    );
+    return requests.filter((r) => r.supporters.some((s) => s.uid === userProfile.id));
   }, [requests, userProfile]);
 
   const totalUserHours = userSlotsList.length + userTimerSessions;
@@ -389,12 +401,17 @@ export function App() {
           .eq('user_id', userProfile.id);
 
         if (error) {
-          showToast('error', 'Konnte Eintrag nicht entfernen.');
+          showToast('error', `Konnte Eintrag nicht entfernen: ${error.message}`);
         } else {
           await fetchAllData();
           showToast('success', 'Gebetsstunde wieder freigegeben.');
         }
       }
+      return;
+    }
+
+    if (isSlotPast(dayIso, hour)) {
+      showToast('error', 'Diese Gebetsstunde liegt bereits in der Vergangenheit.');
       return;
     }
 
@@ -411,7 +428,7 @@ export function App() {
       setSubmittingSlot(false);
 
       if (error) {
-        showToast('error', 'Diese Stunde wurde gerade eben schon besetzt.');
+        showToast('error', `Eintrag fehlgeschlagen: ${error.message}`);
         await fetchAllData();
       } else {
         await fetchAllData();
@@ -425,6 +442,13 @@ export function App() {
   const handleConfirmGuestSlot = async (e) => {
     e.preventDefault();
     if (!supabase || !guestModalSlot || !guestName.trim()) return;
+
+    if (isSlotPast(guestModalSlot.dayIso, guestModalSlot.hour)) {
+      showToast('error', 'Diese Gebetsstunde liegt bereits in der Vergangenheit.');
+      setGuestModalSlot(null);
+      return;
+    }
+
     setSubmittingSlot(true);
     const key = `${guestModalSlot.dayIso}_${guestModalSlot.hour}`;
 
@@ -439,7 +463,7 @@ export function App() {
     setSubmittingSlot(false);
 
     if (error) {
-      showToast('error', 'Diese Stunde ist leider schon vergeben.');
+      showToast('error', `Eintrag fehlgeschlagen: ${error.message}`);
     } else {
       showToast('success', 'Danke! Deine Gebetsstunde wurde eingetragen.');
     }
@@ -755,7 +779,9 @@ export function App() {
                     </p>
                   </div>
                   <span className="text-2xl font-extrabold text-amber-400">
-                    {loadingData ? '...' : `${coveredSlotsCount} / ${totalWeekSlots} Std. (${coveragePercent}%)`}
+                    {loadingData
+                      ? '...'
+                      : `${coveredSlotsCount} / ${totalWeekSlots} Std. (${coveragePercent}%)`}
                   </span>
                 </div>
 
@@ -955,12 +981,10 @@ export function App() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-{HOURS.filter((h) => {
-            const slotEnd = new Date(selectedDayObj.date);
-            slotEnd.setHours(h, 59, 59, 999);
-            if (slotEnd < new Date()) return false;
-            return onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true;
-          }).map((hour) => {
+                      {HOURS.filter((h) => {
+                        if (isSlotPast(selectedDayObj.iso, h)) return false;
+                        return onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true;
+                      }).map((hour) => {
                         const key = `${selectedDayObj.iso}_${hour}`;
                         const entry = slots[key];
                         const isMine =
@@ -1066,6 +1090,7 @@ export function App() {
                             {weekDays.map((day) => {
                               const key = `${day.iso}_${hour}`;
                               const entry = slots[key];
+                              const past = isSlotPast(day.iso, hour);
                               const isMine =
                                 userProfile && entry && entry.userId === userProfile.id;
 
@@ -1095,6 +1120,10 @@ export function App() {
                                     >
                                       {entry.name}
                                     </button>
+                                  ) : past ? (
+                                    <div className="w-full h-9 px-2 rounded-lg bg-slate-950/50 text-slate-600 text-xs flex items-center justify-center">
+                                      –
+                                    </div>
                                   ) : (
                                     <button
                                       onClick={() => handleToggleSlot(day.iso, hour)}
@@ -1295,7 +1324,7 @@ export function App() {
           </div>
         )}
 
-        {/* TAB 4: DONATIONS */}
+        {/* TAB 4: DONATIONS (currently hidden in nav, kept ready for future setup) */}
         {activeTab === 'donate' && (
           <div className="max-w-4xl mx-auto space-y-8">
             <div className="text-center space-y-3">
@@ -1634,420 +1663,3 @@ export function App() {
                     </p>
                     <p className="text-xs text-slate-400 mt-1">Für Erweckung in Österreich</p>
                   </div>
-                </div>
-
-                {/* Personal Slots & Supported Requests */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-white">Meine eingetragenen Gebetsstunden</h2>
-                      <button
-                        onClick={() => setActiveTab('chain')}
-                        className="text-xs text-amber-400 font-semibold hover:underline"
-                      >
-                        + Weitere Stunde wählen
-                      </button>
-                    </div>
-
-                    {userSlotsList.length === 0 ? (
-                      <p className="text-sm text-slate-400">
-                        Du hast diese Woche noch keine Gebetsstunde eingetragen.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {userSlotsList.map((s) => (
-                          <div
-                            key={s.key}
-                            className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-sm"
-                          >
-                            <div>
-                              <span className="font-bold text-white">
-                                {s.dayName}, {s.formattedDate}
-                              </span>
-                              <span className="text-amber-400 font-mono ml-2">
-                                {String(s.hour).padStart(2, '0')}:00 –{' '}
-                                {String((s.hour + 1) % 24).padStart(2, '0')}:00
-                              </span>
-                            </div>
-                            <button
-                              onClick={() => handleToggleSlot(s.iso, s.hour)}
-                              className="text-xs text-rose-400 hover:underline"
-                            >
-                              Entfernen
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-white">Anliegen, für die ich bete</h2>
-                      <button
-                        onClick={() => setActiveTab('requests')}
-                        className="text-xs text-amber-400 font-semibold hover:underline"
-                      >
-                        Alle ansehen
-                      </button>
-                    </div>
-
-                    {userSupportedRequests.length === 0 ? (
-                      <p className="text-sm text-slate-400">
-                        Du hast dich noch bei keinem Gebetsanliegen eingetragen.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {userSupportedRequests.map((r) => (
-                          <div
-                            key={r.id}
-                            className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1"
-                          >
-                            <div className="text-xs text-amber-400 font-semibold">
-                              {r.category}
-                            </div>
-                            <div className="text-sm font-bold text-white">{r.title}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 60-Minute Prayer Focus Timer & Guide */}
-                <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-amber-950/20 border border-amber-500/30 p-6 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase">
-                        <BookOpen className="w-4 h-4" />
-                        Gebets-Fokus-Timer & Leitfaden (60 Minuten)
-                      </div>
-                      <h2 className="text-xl font-bold text-white mt-1">
-                        Deine Gebetsstunde gestalten
-                      </h2>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-3xl font-extrabold text-amber-400 bg-slate-950 px-4 py-2 rounded-xl border border-slate-800">
-                        {formatTimer(secondsLeft)}
-                      </span>
-                      <button
-                        onClick={() => setTimerRunning(!timerRunning)}
-                        className="p-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
-                        title={timerRunning ? 'Pause' : 'Start'}
-                      >
-                        {timerRunning ? (
-                          <Pause className="w-5 h-5" />
-                        ) : (
-                          <Play className="w-5 h-5" />
-                        )}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setTimerRunning(false);
-                          setSecondsLeft(3600);
-                        }}
-                        className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
-                        title="Zurücksetzen"
-                      >
-                        <RotateCcw className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {PRAYER_GUIDE.map((step) => (
-                      <div
-                        key={step.title}
-                        className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2"
-                      >
-                        <h3 className="font-bold text-sm text-amber-300">{step.title}</h3>
-                        <p className="text-xs italic text-slate-400">{step.verse}</p>
-                        <ul className="list-disc list-inside text-xs text-slate-300 space-y-1 pt-1">
-                          {step.points.map((pt) => (
-                            <li key={pt}>{pt}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-
-      {/* Guest Modal for Quick Slot Sign-up */}
-      {guestModalSlot && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleConfirmGuestSlot}
-            className="max-w-md w-full rounded-2xl bg-slate-900 border border-slate-700 p-6 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white">Gebetsstunde eintragen</h3>
-              <button
-                type="button"
-                onClick={() => setGuestModalSlot(null)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-300">
-              Datum: <strong>{guestModalSlot.dayIso}</strong> · Uhrzeit:{' '}
-              <strong>
-                {String(guestModalSlot.hour).padStart(2, '0')}:00 –{' '}
-                {String((guestModalSlot.hour + 1) % 24).padStart(2, '0')}:00 Uhr
-              </strong>
-            </p>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Dein Name (oder Vorname + Initial)
-              </label>
-              <input
-                type="text"
-                required
-                value={guestName}
-                onChange={(e) => setGuestName(e.target.value)}
-                placeholder="z.B. Andreas S."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Stadt / Bundesland
-              </label>
-              <input
-                type="text"
-                value={guestCity}
-                onChange={(e) => setGuestCity(e.target.value)}
-                placeholder="z.B. Wien"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
-              />
-            </div>
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setGuestModalSlot(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-semibold"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="submit"
-                disabled={submittingSlot}
-                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold"
-              >
-                {submittingSlot ? 'Speichert...' : 'Verbindlich eintragen'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-{/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <span>Prayer Revival Österreich · Gemeinsam im Gebet für Erweckung</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-5">
-            <button
-              type="button"
-              onClick={() => setLegalModal('imprint')}
-              className="hover:text-amber-400 transition-colors underline underline-offset-4"
-            >
-              Impressum
-            </button>
-            <button
-              type="button"
-              onClick={() => setLegalModal('privacy')}
-              className="hover:text-amber-400 transition-colors underline underline-offset-4"
-            >
-              Datenschutzerklärung
-            </button>
-            <span>prayer-revival.at</span>
-          </div>
-        </div>
-      </footer>
-
-      {/* Rechtliches Modal: Impressum & Datenschutz */}
-      {legalModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-          onClick={() => setLegalModal(null)}
-        >
-          <div
-            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-6 sm:p-8 text-slate-200 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
-              <h2 className="text-xl sm:text-2xl font-bold text-amber-400">
-                {legalModal === 'imprint'
-                  ? 'Impressum & Offenlegung'
-                  : 'Datenschutzerklärung (DSGVO)'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="rounded-lg px-3 py-1.5 text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
-              >
-                Schließen ✕
-              </button>
-            </div>
-
-            {legalModal === 'imprint' ? (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-slate-300">
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    Medieninhaber, Herausgeber &amp; Verantwortlicher
-                  </h3>
-                  <p>
-                    Andreas Toaca
-                    <br />
-                    Hauptstraße 5, Tür 4
-                    <br />
-                    2391 Kaltenleutgeben
-                    <br />
-                    Österreich
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">Kontakt</h3>
-                  <p>
-                    E-Mail:{' '}
-                    <a
-                      href="mailto:andreastoaca@gmail.com"
-                      className="text-amber-400 hover:underline"
-                    >
-                      andreastoaca@gmail.com
-                    </a>
-                    <br />
-                    Webseite: https://prayer-revival.at
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
-                  </h3>
-                  <p>
-                    Prayer Revival Austria ist eine unabhängige, überkonfessionelle
-                    christliche Gebetsinitiative. Die Webseite dient der Information,
-                    Vernetzung und Organisation einer kontinuierlichen 24/7-Gebetskette
-                    für Österreich sowie dem Teilen von Gebetsanliegen.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">Haftung für Inhalte</h3>
-                  <p>
-                    Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
-                    Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
-                    eingereichten Gebetsanliegen und Beiträge wird keine Gewähr
-                    übernommen.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-slate-300">
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    1. Verantwortlicher für die Datenverarbeitung
-                  </h3>
-                  <p>
-                    Andreas Toaca, Hauptstraße 5, Tür 4, 2391 Kaltenleutgeben,
-                    Österreich
-                    <br />
-                    E-Mail: andreastoaca@gmail.com
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    2. Welche Daten wir verarbeiten
-                  </h3>
-                  <p>
-                    Beim Besuch der Webseite werden technisch notwendige Verbindungsdaten
-                    (IP-Adresse, Zeitstempel, Browsertyp) zur Auslieferung der Seite
-                    verarbeitet (Art. 6 Abs. 1 lit. f DSGVO). Wenn Sie ein Benutzerkonto
-                    anlegen, Gebetszeiten eintragen oder Gebetsanliegen veröffentlichen,
-                    verarbeiten wir Ihre E-Mail-Adresse, Ihren gewählten Namen sowie
-                    Ihre eingegebenen Inhalte zur Bereitstellung der Plattformfunktionen
-                    (Art. 6 Abs. 1 lit. b und lit. a DSGVO).
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    3. Eingesetzte Dienstleister (Auftragsverarbeiter)
-                  </h3>
-                  <ul className="list-disc pl-5 space-y-1">
-                    <li>
-                      <strong>Vercel Inc.</strong> (USA) – Hosting und Bereitstellung
-                      der Webseite.
-                    </li>
-                    <li>
-                      <strong>Supabase Inc.</strong> – Datenbank und
-                      Benutzerauthentifizierung.
-                    </li>
-                    <li>
-                      <strong>Google Ireland Limited</strong> – Optionaler Login über
-                      Google OAuth (nur wenn Sie aktiv „Mit Google fortfahren“ wählen).
-                    </li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-white mb-1">
-                    4. Speicherdauer &amp; Ihre Rechte
-                  </h3>
-                  <p>
-                    Ihre Kontodaten und eingetragenen Gebetszeiten bleiben gespeichert,
-                    solange Ihr Benutzerkonto besteht. Sie können Ihr Konto und Ihre
-                    Daten jederzeit in Ihrem Profil löschen oder per E-Mail an
-                    andreastoaca@gmail.com Auskunft, Berichtigung oder Löschung Ihrer
-                    personenbezogenen Daten verlangen. Zudem steht Ihnen ein
-                    Beschwerderecht bei der Österreichischen Datenschutzbehörde
-                    (dsb.gv.at) zu.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-6 pt-4 border-t border-slate-800 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setLegalModal('imprint')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  legalModal === 'imprint'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                Impressum
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModal('privacy')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  legalModal === 'privacy'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                Datenschutz
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default App;
