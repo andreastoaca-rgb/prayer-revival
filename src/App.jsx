@@ -109,6 +109,7 @@ const PRAYER_GUIDE = [
 
 export function App() {
   const [activeTab, setActiveTab] = useState('vision');
+  const [legalModal, setLegalModal] = useState(null); // 'imprint' | 'privacy' | null
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
@@ -1839,16 +1840,205 @@ export function App() {
         </div>
       )}
 
-      {/* Footer */}
+{/* Footer */}
       <footer className="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>Prayer Revival Österreich · Gemeinsam im Gebet für Erweckung</span>
           </div>
-          <div>prayer-revival.at</div>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <button
+              type="button"
+              onClick={() => setLegalModal('imprint')}
+              className="hover:text-amber-400 transition-colors underline underline-offset-4"
+            >
+              Impressum
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacy')}
+              className="hover:text-amber-400 transition-colors underline underline-offset-4"
+            >
+              Datenschutzerklärung
+            </button>
+            <span>prayer-revival.at</span>
+          </div>
         </div>
       </footer>
+
+      {/* Rechtliches Modal: Impressum & Datenschutz */}
+      {legalModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setLegalModal(null)}
+        >
+          <div
+            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-6 sm:p-8 text-slate-200 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+              <h2 className="text-xl sm:text-2xl font-bold text-amber-400">
+                {legalModal === 'imprint'
+                  ? 'Impressum & Offenlegung'
+                  : 'Datenschutzerklärung (DSGVO)'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                Schließen ✕
+              </button>
+            </div>
+
+            {legalModal === 'imprint' ? (
+              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-slate-300">
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    Medieninhaber, Herausgeber &amp; Verantwortlicher
+                  </h3>
+                  <p>
+                    Andreas Toaca
+                    <br />
+                    Hauptstraße 5, Tür 4
+                    <br />
+                    2391 Kaltenleutgeben
+                    <br />
+                    Österreich
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">Kontakt</h3>
+                  <p>
+                    E-Mail:{' '}
+                    <a
+                      href="mailto:andreastoaca@gmail.com"
+                      className="text-amber-400 hover:underline"
+                    >
+                      andreastoaca@gmail.com
+                    </a>
+                    <br />
+                    Webseite: https://prayer-revival.at
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
+                  </h3>
+                  <p>
+                    Prayer Revival Austria ist eine unabhängige, überkonfessionelle
+                    christliche Gebetsinitiative. Die Webseite dient der Information,
+                    Vernetzung und Organisation einer kontinuierlichen 24/7-Gebetskette
+                    für Österreich sowie dem Teilen von Gebetsanliegen.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">Haftung für Inhalte</h3>
+                  <p>
+                    Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
+                    Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
+                    eingereichten Gebetsanliegen und Beiträge wird keine Gewähr
+                    übernommen.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-slate-300">
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    1. Verantwortlicher für die Datenverarbeitung
+                  </h3>
+                  <p>
+                    Andreas Toaca, Hauptstraße 5, Tür 4, 2391 Kaltenleutgeben,
+                    Österreich
+                    <br />
+                    E-Mail: andreastoaca@gmail.com
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    2. Welche Daten wir verarbeiten
+                  </h3>
+                  <p>
+                    Beim Besuch der Webseite werden technisch notwendige Verbindungsdaten
+                    (IP-Adresse, Zeitstempel, Browsertyp) zur Auslieferung der Seite
+                    verarbeitet (Art. 6 Abs. 1 lit. f DSGVO). Wenn Sie ein Benutzerkonto
+                    anlegen, Gebetszeiten eintragen oder Gebetsanliegen veröffentlichen,
+                    verarbeiten wir Ihre E-Mail-Adresse, Ihren gewählten Namen sowie
+                    Ihre eingegebenen Inhalte zur Bereitstellung der Plattformfunktionen
+                    (Art. 6 Abs. 1 lit. b und lit. a DSGVO).
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    3. Eingesetzte Dienstleister (Auftragsverarbeiter)
+                  </h3>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>
+                      <strong>Vercel Inc.</strong> (USA) – Hosting und Bereitstellung
+                      der Webseite.
+                    </li>
+                    <li>
+                      <strong>Supabase Inc.</strong> – Datenbank und
+                      Benutzerauthentifizierung.
+                    </li>
+                    <li>
+                      <strong>Google Ireland Limited</strong> – Optionaler Login über
+                      Google OAuth (nur wenn Sie aktiv „Mit Google fortfahren“ wählen).
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold text-white mb-1">
+                    4. Speicherdauer &amp; Ihre Rechte
+                  </h3>
+                  <p>
+                    Ihre Kontodaten und eingetragenen Gebetszeiten bleiben gespeichert,
+                    solange Ihr Benutzerkonto besteht. Sie können Ihr Konto und Ihre
+                    Daten jederzeit in Ihrem Profil löschen oder per E-Mail an
+                    andreastoaca@gmail.com Auskunft, Berichtigung oder Löschung Ihrer
+                    personenbezogenen Daten verlangen. Zudem steht Ihnen ein
+                    Beschwerderecht bei der Österreichischen Datenschutzbehörde
+                    (dsb.gv.at) zu.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 pt-4 border-t border-slate-800 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setLegalModal('imprint')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  legalModal === 'imprint'
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Impressum
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalModal('privacy')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  legalModal === 'privacy'
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Datenschutz
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
