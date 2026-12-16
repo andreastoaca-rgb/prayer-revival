@@ -952,9 +952,8 @@ export function App() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
 {HOURS.filter((h) => {
-            const slotEnd = new Date(
-              `${selectedDayObj.iso}T${String(h).padStart(2, '0')}:59:59`
-            );
+            const slotEnd = new Date(selectedDayObj.date);
+            slotEnd.setHours(h, 59, 59, 999);
             if (slotEnd < new Date()) return false;
             return onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true;
           }).map((hour) => {
