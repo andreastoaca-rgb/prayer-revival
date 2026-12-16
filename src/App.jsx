@@ -51,10 +51,13 @@ function getCurrentWeekDates() {
   monday.setHours(0, 0, 0, 0);
   monday.setDate(now.getDate() + diffToMonday);
 
-  return DAYS_DE.map((name, index) => {
+return DAYS_DE.map((name, index) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + index);
-    const iso = d.toISOString().split('T')[0];
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const dayNum = String(d.getDate()).padStart(2, '0');
+    const iso = `${year}-${month}-${dayNum}`;
     const formatted = d.toLocaleDateString('de-AT', {
       day: '2-digit',
       month: '2-digit',
@@ -66,6 +69,7 @@ function getCurrentWeekDates() {
       shortName: name.slice(0, 2),
       iso,
       formatted,
+      date: new Date(d),
       isToday: d.toDateString() === now.toDateString()
     };
   });
