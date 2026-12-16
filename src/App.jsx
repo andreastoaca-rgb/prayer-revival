@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import {
   Flame,
   Calendar,
@@ -22,8 +23,15 @@ import {
   HandHeart,
   Globe,
   Award,
-  Filter
+  Filter,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase =
+  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
 
 const DAYS_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -56,39 +64,6 @@ function getCurrentWeekDates() {
   });
 }
 
-const INITIAL_REQUESTS = [
-  {
-    id: 'req-1',
-    title: 'Erweckung in Wien & allen Bundesländern',
-    category: 'Erweckung & Land',
-    author: 'Lukas M. (Wien)',
-    date: 'Heute',
-    description:
-      'Lasst uns beten, dass der Heilige Geist Gemeinden in ganz Österreich neu entfacht und Menschen in Städten wie Dörfern eine echte Begegnung mit Jesus erleben.',
-    supporters: ['Lukas M.', 'Hannah S.', 'Markus K.', 'Miriam W.']
-  },
-  {
-    id: 'req-2',
-    title: 'Mut zur Evangelisation an Schulen & Universitäten',
-    category: 'Junge Generation',
-    author: 'Sarah K. (Graz)',
-    date: 'Gestern',
-    description:
-      'Gebet für Schüler, Lehrlinge und Studierende in Österreich – dass junge Christen mutig ihren Glauben leben und Hoffnung weitergeben.',
-    supporters: ['Sarah K.', 'Daniel P.', 'Esther R.']
-  },
-  {
-    id: 'req-3',
-    title: 'Einheit unter den Gemeinden in Österreich',
-    category: 'Gemeinde & Einheit',
-    author: 'Johannes B. (Linz)',
-    date: 'Vor 2 Tagen',
-    description:
-      'Dass Grenzen zwischen Denominationen durch echte Liebe zu Christus überwunden werden und wir gemeinsam für unser Land einstehen.',
-    supporters: ['Johannes B.', 'Ruth T.', 'Simon H.', 'Anna L.', 'David F.']
-  }
-];
-
 const PRAYER_GUIDE = [
   {
     title: '1. Anbetung & Dank (10 Min.)',
@@ -111,7 +86,7 @@ const PRAYER_GUIDE = [
     verse: 'Bittet den Herrn der Ernte, dass er Arbeiter in seine Ernte aussende (frei nach Matthäus 9,38)',
     points: [
       'Bete für eine tiefe Sehnsucht nach Gott unter den Menschen in Österreich.',
-      'Bete für Mut und Vollmacht, das Evangelium im Alltag zu verkünden.',
+      'Bete für Mut und Vollmacht, das Evangelium im Alltag zu teilen.',
       'Bete für Familien, Ehen, Kinder und die junge Generation.'
     ]
   },
@@ -128,119 +103,29 @@ const PRAYER_GUIDE = [
 export function App() {
   const [activeTab, setActiveTab] = useState('vision');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loadingData, setLoadingData] = useState(true);
+  const [feedbackMsg, setFeedbackMsg] = useState(null);
 
   const weekDays = useMemo(() => getCurrentWeekDates(), []);
   const currentHour = new Date().getHours();
   const todayObj = weekDays.find((d) => d.isToday) || weekDays[0];
 
-  // User state
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pr_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Auth user state from Supabase
+  const [authUser, setAuthUser] = useState(null);
 
-  // Prayer chain slots: key = "YYYY-MM-DD_HH" -> { name, city, userId }
-  const [slots, setSlots] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pr_slots');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    const seed = {};
-    const days = getCurrentWeekDates();
-    const samplePrayers = [
-      { dayIdx: 0, hour: 6, name: 'Lukas M.', city: 'Wien' },
-      { dayIdx: 0, hour: 7, name: 'Hannah S.', city: 'Graz' },
-      { dayIdx: 0, hour: 20, name: 'Markus K.', city: 'Linz' },
-      { dayIdx: 1, hour: 8, name: 'Sarah K.', city: 'Salzburg' },
-      { dayIdx: 1, hour: 21, name: 'Daniel P.', city: 'Innsbruck' },
-      { dayIdx: 2, hour: 6, name: 'Miriam W.', city: 'Wien' },
-      { dayIdx: 2, hour: 12, name: 'Johannes B.', city: 'St. Pölten' },
-      { dayIdx: 3, hour: 19, name: 'Esther R.', city: 'Klagenfurt' },
-      { dayIdx: 4, hour: 7, name: 'Simon H.', city: 'Wels' },
-      { dayIdx: 5, hour: 9, name: 'Anna L.', city: 'Bregenz' },
-      { dayIdx: 6, hour: 10, name: 'David F.', city: 'Wien' }
-    ];
-    samplePrayers.forEach((item) => {
-      if (days[item.dayIdx]) {
-        seed[`${days[item.dayIdx].iso}_${item.hour}`] = {
-          name: item.name,
-          city: item.city,
-          userId: 'seed'
-        };
-      }
-    });
-    const currentKey = `${(days.find((d) => d.isToday) || days[0]).iso}_${new Date().getHours()}`;
-    if (!seed[currentKey]) {
-      seed[currentKey] = { name: 'Gebetsteam Wien', city: 'Wien', userId: 'seed' };
-    }
-    return seed;
-  });
-
-  // Prayer requests
-  const [requests, setRequests] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pr_requests');
-      return saved ? JSON.parse(saved) : INITIAL_REQUESTS;
-    } catch {
-      return INITIAL_REQUESTS;
-    }
-  });
-
-  // Completed extra prayer sessions tracked via timer
-  const [completedSessions, setCompletedSessions] = useState(() => {
-    try {
-      const saved = localStorage.getItem('pr_sessions');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pr_user', JSON.stringify(user));
-    } catch {
-      // ignore
-    }
-  }, [user]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pr_slots', JSON.stringify(slots));
-    } catch {
-      // ignore
-    }
-  }, [slots]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pr_requests', JSON.stringify(requests));
-    } catch {
-      // ignore
-    }
-  }, [requests]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pr_sessions', JSON.stringify(completedSessions));
-    } catch {
-      // ignore
-    }
-  }, [completedSessions]);
+  // Live data states from Supabase
+  const [slots, setSlots] = useState({});
+  const [requests, setRequests] = useState([]);
+  const [userTimerSessions, setUserTimerSessions] = useState(0);
 
   // Chain UI states
   const [selectedDayIso, setSelectedDayIso] = useState(todayObj.iso);
-  const [chainViewMode, setChainViewMode] = useState('day'); // 'day' | 'matrix'
+  const [chainViewMode, setChainViewMode] = useState('day');
   const [onlyOpenSlots, setOnlyOpenSlots] = useState(false);
   const [guestModalSlot, setGuestModalSlot] = useState(null);
   const [guestName, setGuestName] = useState('');
   const [guestCity, setGuestCity] = useState('Wien');
+  const [submittingSlot, setSubmittingSlot] = useState(false);
 
   // Requests UI states
   const [requestFilter, setRequestFilter] = useState('Alle');
@@ -248,6 +133,7 @@ export function App() {
   const [newReqCategory, setNewReqCategory] = useState('Erweckung & Land');
   const [newReqDesc, setNewReqDesc] = useState('');
   const [newReqAnon, setNewReqAnon] = useState(false);
+  const [submittingReq, setSubmittingReq] = useState(false);
 
   // Donations UI states
   const [donationType, setDonationType] = useState('monthly');
@@ -255,27 +141,174 @@ export function App() {
   const [customAmount, setCustomAmount] = useState('');
   const [donationSubmitted, setDonationSubmitted] = useState(false);
 
-  // Auth UI states
+  // Auth form states
   const [authMode, setAuthMode] = useState('login');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
   const [authCity, setAuthCity] = useState('Wien');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authNotice, setAuthNotice] = useState(null);
 
   // Timer states (60 min = 3600 sec)
   const [secondsLeft, setSecondsLeft] = useState(3600);
   const [timerRunning, setTimerRunning] = useState(false);
 
+  const showToast = (type, text) => {
+    setFeedbackMsg({ type, text });
+    setTimeout(() => setFeedbackMsg(null), 5000);
+  };
+
+  // Load all data from Supabase
+  const fetchAllData = useCallback(async () => {
+    if (!supabase) {
+      setLoadingData(false);
+      return;
+    }
+
+    try {
+      const firstDayIso = weekDays[0].iso;
+      const lastDayIso = weekDays[6].iso;
+
+      const [slotsRes, reqRes] = await Promise.all([
+        supabase
+          .from('prayer_slots')
+          .select('*')
+          .gte('day_iso', firstDayIso)
+          .lte('day_iso', lastDayIso),
+        supabase
+          .from('prayer_requests')
+          .select('*')
+          .order('created_at', { ascending: false })
+      ]);
+
+      if (!slotsRes.error && slotsRes.data) {
+        const mapped = {};
+        slotsRes.data.forEach((row) => {
+          mapped[row.slot_key] = {
+            id: row.id,
+            name: row.user_name,
+            city: row.city || 'Österreich',
+            userId: row.user_id
+          };
+        });
+        setSlots(mapped);
+      }
+
+      if (!reqRes.error && reqRes.data) {
+        setRequests(
+          reqRes.data.map((r) => ({
+            id: r.id,
+            title: r.title,
+            category: r.category,
+            author: r.author,
+            description: r.description,
+            supporters: Array.isArray(r.supporters) ? r.supporters : [],
+            date: new Date(r.created_at).toLocaleDateString('de-AT', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric'
+            })
+          }))
+        );
+      }
+    } catch {
+      // ignore network error silently
+    } finally {
+      setLoadingData(false);
+    }
+  }, [weekDays]);
+
+  const fetchUserSessions = useCallback(async (userId) => {
+    if (!supabase || !userId) {
+      setUserTimerSessions(0);
+      return;
+    }
+    const { count, error } = await supabase
+      .from('prayer_sessions')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId);
+    if (!error && typeof count === 'number') {
+      setUserTimerSessions(count);
+    }
+  }, []);
+
+  // Auth listener & initial load
+  useEffect(() => {
+    if (!supabase) {
+      setLoadingData(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const u = session?.user ?? null;
+      setAuthUser(u);
+      if (u) fetchUserSessions(u.id);
+    });
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const u = session?.user ?? null;
+      setAuthUser(u);
+      if (u) {
+        fetchUserSessions(u.id);
+      } else {
+        setUserTimerSessions(0);
+      }
+    });
+
+    fetchAllData();
+
+    // Realtime updates for slots and requests
+    const channel = supabase
+      .channel('prayer-revival-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prayer_slots' },
+        () => fetchAllData()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prayer_requests' },
+        () => fetchAllData()
+      )
+      .subscribe();
+
+    return () => {
+      subscription.unsubscribe();
+      supabase.removeChannel(channel);
+    };
+  }, [fetchAllData, fetchUserSessions]);
+
+  // Derived user profile info
+  const userProfile = useMemo(() => {
+    if (!authUser) return null;
+    const meta = authUser.user_metadata || {};
+    const fallbackName = authUser.email ? authUser.email.split('@')[0] : 'Beter';
+    return {
+      id: authUser.id,
+      email: authUser.email,
+      name: meta.full_name || meta.name || fallbackName,
+      city: meta.city || 'Österreich'
+    };
+  }, [authUser]);
+
+  // Timer effect
   useEffect(() => {
     if (!timerRunning) return;
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setTimerRunning(false);
-          if (user) {
-            setCompletedSessions((s) => [
-              ...s,
-              { id: Date.now(), userId: user.email, date: new Date().toLocaleDateString('de-AT') }
-            ]);
+          if (supabase && userProfile) {
+            supabase
+              .from('prayer_sessions')
+              .insert({ user_id: userProfile.id })
+              .then(() => {
+                fetchUserSessions(userProfile.id);
+                showToast('success', 'Gebetsstunde abgeschlossen und deinem Profil gutgeschrieben!');
+              });
           }
           return 3600;
         }
@@ -283,7 +316,7 @@ export function App() {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [timerRunning, user]);
+  }, [timerRunning, userProfile, fetchUserSessions]);
 
   // Metrics
   const totalWeekSlots = 168;
@@ -297,11 +330,10 @@ export function App() {
   const coveragePercent = Math.round((coveredSlotsCount / totalWeekSlots) * 100);
   const currentActivePrayer = slots[`${todayObj.iso}_${currentHour}`];
 
-  // User stats
   const userSlotsList = useMemo(() => {
-    if (!user) return [];
+    if (!userProfile) return [];
     return Object.entries(slots)
-      .filter(([, val]) => val.userId === user.email || val.name === user.name)
+      .filter(([, val]) => val.userId === userProfile.id)
       .map(([key, val]) => {
         const [iso, h] = key.split('_');
         const dayObj = weekDays.find((d) => d.iso === iso);
@@ -315,129 +347,220 @@ export function App() {
         };
       })
       .sort((a, b) => (a.iso === b.iso ? a.hour - b.hour : a.iso.localeCompare(b.iso)));
-  }, [slots, user, weekDays]);
+  }, [slots, userProfile, weekDays]);
 
   const userSupportedRequests = useMemo(() => {
-    if (!user) return [];
-    return requests.filter((r) => r.supporters.includes(user.name));
-  }, [requests, user]);
-
-  const userTimerSessions = useMemo(() => {
-    if (!user) return 0;
-    return completedSessions.filter((s) => s.userId === user.email).length;
-  }, [completedSessions, user]);
+    if (!userProfile) return [];
+    return requests.filter((r) =>
+      r.supporters.some((s) => s.uid === userProfile.id || s.name === userProfile.name)
+    );
+  }, [requests, userProfile]);
 
   const totalUserHours = userSlotsList.length + userTimerSessions;
 
   // Handlers
-  const handleToggleSlot = (dayIso, hour) => {
+  const handleToggleSlot = async (dayIso, hour) => {
+    if (!supabase) {
+      showToast('error', 'Datenbankverbindung fehlt noch.');
+      return;
+    }
+
     const key = `${dayIso}_${hour}`;
     const existing = slots[key];
 
     if (existing) {
-      if (user && (existing.userId === user.email || existing.name === user.name)) {
-        const updated = { ...slots };
-        delete updated[key];
-        setSlots(updated);
+      if (userProfile && existing.userId === userProfile.id) {
+        const { error } = await supabase
+          .from('prayer_slots')
+          .delete()
+          .eq('slot_key', key)
+          .eq('user_id', userProfile.id);
+
+        if (error) {
+          showToast('error', 'Konnte Eintrag nicht entfernen.');
+        } else {
+          await fetchAllData();
+          showToast('success', 'Gebetsstunde wieder freigegeben.');
+        }
       }
       return;
     }
 
-    if (user) {
-      setSlots({
-        ...slots,
-        [key]: { name: user.name, city: user.city || 'Österreich', userId: user.email }
+    if (userProfile) {
+      setSubmittingSlot(true);
+      const { error } = await supabase.from('prayer_slots').insert({
+        slot_key: key,
+        day_iso: dayIso,
+        hour,
+        user_id: userProfile.id,
+        user_name: userProfile.name,
+        city: userProfile.city
       });
+      setSubmittingSlot(false);
+
+      if (error) {
+        showToast('error', 'Diese Stunde wurde gerade eben schon besetzt.');
+        await fetchAllData();
+      } else {
+        await fetchAllData();
+        showToast('success', 'Danke! Deine Gebetsstunde ist eingetragen.');
+      }
     } else {
       setGuestModalSlot({ dayIso, hour });
     }
   };
 
-  const handleConfirmGuestSlot = (e) => {
+  const handleConfirmGuestSlot = async (e) => {
     e.preventDefault();
-    if (!guestModalSlot || !guestName.trim()) return;
+    if (!supabase || !guestModalSlot || !guestName.trim()) return;
+    setSubmittingSlot(true);
     const key = `${guestModalSlot.dayIso}_${guestModalSlot.hour}`;
-    setSlots({
-      ...slots,
-      [key]: {
-        name: guestName.trim(),
-        city: guestCity.trim() || 'Österreich',
-        userId: `guest_${guestName.trim()}`
-      }
+
+    const { error } = await supabase.from('prayer_slots').insert({
+      slot_key: key,
+      day_iso: guestModalSlot.dayIso,
+      hour: guestModalSlot.hour,
+      user_id: null,
+      user_name: guestName.trim(),
+      city: guestCity.trim() || 'Österreich'
     });
+    setSubmittingSlot(false);
+
+    if (error) {
+      showToast('error', 'Diese Stunde ist leider schon vergeben.');
+    } else {
+      showToast('success', 'Danke! Deine Gebetsstunde wurde eingetragen.');
+    }
     setGuestModalSlot(null);
     setGuestName('');
+    await fetchAllData();
   };
 
-  const handleAddRequest = (e) => {
+  const handleAddRequest = async (e) => {
     e.preventDefault();
-    if (!newReqTitle.trim() || !newReqDesc.trim()) return;
+    if (!supabase || !newReqTitle.trim() || !newReqDesc.trim()) return;
+    setSubmittingReq(true);
+
     const authorLabel = newReqAnon
       ? 'Anonym'
-      : user
-      ? `${user.name} (${user.city})`
+      : userProfile
+      ? `${userProfile.name} (${userProfile.city})`
       : 'Gast-Beter';
-    const initialSupporters = user ? [user.name] : [];
 
-    const newItem = {
-      id: `req-${Date.now()}`,
+    const initialSupporters = userProfile
+      ? [{ uid: userProfile.id, name: userProfile.name }]
+      : [];
+
+    const { error } = await supabase.from('prayer_requests').insert({
       title: newReqTitle.trim(),
       category: newReqCategory,
       author: authorLabel,
-      date: 'Gerade eben',
       description: newReqDesc.trim(),
       supporters: initialSupporters
-    };
-    setRequests([newItem, ...requests]);
-    setNewReqTitle('');
-    setNewReqDesc('');
-    setNewReqAnon(false);
+    });
+    setSubmittingReq(false);
+
+    if (error) {
+      showToast('error', 'Gebetsanliegen konnte nicht gespeichert werden.');
+    } else {
+      setNewReqTitle('');
+      setNewReqDesc('');
+      setNewReqAnon(false);
+      await fetchAllData();
+      showToast('success', 'Dein Gebetsanliegen ist jetzt für alle sichtbar!');
+    }
   };
 
-  const handleTogglePrayForRequest = (reqId) => {
-    if (!user) {
+  const handleTogglePrayForRequest = async (reqItem) => {
+    if (!userProfile) {
       setActiveTab('profile');
+      showToast('error', 'Bitte logge dich kurz ein, um verbindlich mitzubeten.');
       return;
     }
-    setRequests(
-      requests.map((r) => {
-        if (r.id !== reqId) return r;
-        const already = r.supporters.includes(user.name);
-        return {
-          ...r,
-          supporters: already
-            ? r.supporters.filter((s) => s !== user.name)
-            : [...r.supporters, user.name]
-        };
-      })
-    );
+    if (!supabase) return;
+
+    const already = reqItem.supporters.some((s) => s.uid === userProfile.id);
+    const updatedSupporters = already
+      ? reqItem.supporters.filter((s) => s.uid !== userProfile.id)
+      : [...reqItem.supporters, { uid: userProfile.id, name: userProfile.name }];
+
+    const { error } = await supabase
+      .from('prayer_requests')
+      .update({ supporters: updatedSupporters })
+      .eq('id', reqItem.id);
+
+    if (!error) {
+      await fetchAllData();
+    }
   };
 
-  const handleAuthSubmit = (e) => {
+  const handleEmailAuth = async (e) => {
     e.preventDefault();
-    if (!authEmail.trim()) return;
-    const displayName =
-      authName.trim() ||
-      authEmail
-        .split('@')[0]
-        .replace(/[^a-zA-ZäöüÄÖÜß]/g, ' ')
-        .trim() ||
-      'Beter';
-    setUser({
-      name: displayName,
-      email: authEmail.trim().toLowerCase(),
-      city: authCity.trim() || 'Wien',
-      joined: new Date().toLocaleDateString('de-AT')
-    });
+    if (!supabase || !authEmail.trim() || !authPassword.trim()) return;
+    setAuthLoading(true);
+    setAuthNotice(null);
+
+    if (authMode === 'register') {
+      const { data, error } = await supabase.auth.signUp({
+        email: authEmail.trim(),
+        password: authPassword,
+        options: {
+          data: {
+            full_name: authName.trim() || authEmail.split('@')[0],
+            city: authCity.trim() || 'Wien'
+          }
+        }
+      });
+      setAuthLoading(false);
+
+      if (error) {
+        setAuthNotice({ type: 'error', text: error.message });
+      } else if (data.user && !data.session) {
+        setAuthNotice({
+          type: 'success',
+          text: 'Registrierung erfolgreich! Bitte bestätige kurz den Link in deiner E-Mail.'
+        });
+      } else {
+        showToast('success', 'Willkommen bei Prayer Revival!');
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: authEmail.trim(),
+        password: authPassword
+      });
+      setAuthLoading(false);
+
+      if (error) {
+        setAuthNotice({
+          type: 'error',
+          text: 'Login fehlgeschlagen. Bitte prüfe E-Mail und Passwort.'
+        });
+      } else {
+        showToast('success', 'Erfolgreich eingeloggt!');
+      }
+    }
   };
 
-  const handleDemoLogin = () => {
-    setUser({
-      name: 'Andreas S.',
-      email: 'andreas@prayer-revival.at',
-      city: 'Wien',
-      joined: '16.12.2026'
+  const handleGoogleLogin = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin
+      }
     });
+    if (error) {
+      setAuthNotice({
+        type: 'error',
+        text: 'Google Login ist in Supabase noch nicht aktiviert.'
+      });
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    showToast('success', 'Du wurdest abgemeldet.');
   };
 
   const formatTimer = (totalSec) => {
@@ -451,7 +574,7 @@ export function App() {
     { id: 'chain', label: '24/7 Gebetskette', icon: Calendar },
     { id: 'requests', label: 'Gebetsanliegen', icon: Heart },
     { id: 'donate', label: 'Spenden', icon: HandHeart },
-    { id: 'profile', label: user ? 'Mein Profil' : 'Member Login', icon: User }
+    { id: 'profile', label: userProfile ? 'Mein Profil' : 'Member Login', icon: User }
   ];
 
   const selectedDayObj = weekDays.find((d) => d.iso === selectedDayIso) || weekDays[0];
@@ -471,7 +594,7 @@ export function App() {
             className="flex items-center gap-3 text-left group"
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <Flame className="w-6 h-6 text-slate-950"/>
+              <Flame className="w-6 h-6 text-slate-950" />
             </div>
             <div>
               <span className="font-bold text-lg tracking-tight text-white block leading-none">
@@ -498,7 +621,7 @@ export function App() {
                       : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
                   }`}
                 >
-                  <Icon className="w-4 h-4"/>
+                  <Icon className="w-4 h-4" />
                   {item.label}
                 </button>
               );
@@ -511,7 +634,7 @@ export function App() {
             className="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800"
             aria-label="Menü öffnen"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6"/> : <Menu className="w-6 h-6"/>}
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
@@ -534,7 +657,7 @@ export function App() {
                       : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <Icon className="w-4 h-4"/>
+                  <Icon className="w-4 h-4" />
                   {item.label}
                 </button>
               );
@@ -543,16 +666,31 @@ export function App() {
         )}
       </header>
 
+      {/* Toast Notification */}
+      {feedbackMsg && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+          <div
+            className={`px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center gap-2.5 ${
+              feedbackMsg.type === 'error'
+                ? 'bg-rose-950 border-rose-500/50 text-rose-200'
+                : 'bg-emerald-950 border-emerald-500/50 text-emerald-200'
+            }`}
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{feedbackMsg.text}</span>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* TAB 1: VISION & START */}
         {activeTab === 'vision' && (
           <div className="space-y-10">
-            {/* Hero Section */}
             <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/40 border border-amber-500/20 p-8 sm:p-12">
               <div className="max-w-3xl space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5"/>
+                  <Sparkles className="w-3.5 h-3.5" />
                   Gebetsbewegung für Österreich
                 </div>
 
@@ -581,7 +719,7 @@ export function App() {
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition shadow-lg shadow-amber-500/20"
                   >
                     Jetzt Gebetsstunde eintragen
-                    <ArrowRight className="w-4 h-4"/>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setActiveTab('requests')}
@@ -599,27 +737,27 @@ export function App() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-bold text-white">
-                      Aktuelle Wochenabdeckung (168 Stunden)
+                      Live-Wochenabdeckung (168 Stunden)
                     </h2>
                     <p className="text-sm text-slate-400">
                       {weekDays[0].formatted} – {weekDays[6].formatted}
                     </p>
                   </div>
                   <span className="text-2xl font-extrabold text-amber-400">
-                    {coveredSlotsCount} / {totalWeekSlots} Std. ({coveragePercent}%)
+                    {loadingData ? '...' : `${coveredSlotsCount} / ${totalWeekSlots} Std. (${coveragePercent}%)`}
                   </span>
                 </div>
 
                 <div className="w-full h-4 bg-slate-800 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-500"
-                    style={{ width: `${Math.max(coveragePercent, 4)}%` }}
+                    style={{ width: `${Math.max(coveragePercent, 3)}%` }}
                   />
                 </div>
 
                 <p className="text-sm text-slate-300">
-                  Unser Ziel ist eine lückenlose 24/7-Gebetskette. Jede einzelne Stunde zählt –
-                  wähle eine noch freie Stunde in der Gebetskette und schließe eine Lücke!
+                  Alle Einträge werden live für ganz Österreich synchronisiert. Wähle eine noch
+                  freie Stunde in der Gebetskette und schließe eine Lücke!
                 </p>
               </div>
 
@@ -657,7 +795,7 @@ export function App() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                    <Clock className="w-6 h-6"/>
+                    <Clock className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-bold text-white">1. 24/7 Gebetsaltar</h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
@@ -669,7 +807,7 @@ export function App() {
 
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                    <Users className="w-6 h-6"/>
+                    <Users className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-bold text-white">2. Brennende Community</h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
@@ -680,7 +818,7 @@ export function App() {
 
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                    <Globe className="w-6 h-6"/>
+                    <Globe className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-bold text-white">3. Evangelium verkünden</h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
@@ -717,7 +855,7 @@ export function App() {
                       : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <Filter className="w-4 h-4"/>
+                  <Filter className="w-4 h-4" />
                   Nur offene Stunden
                 </button>
 
@@ -746,213 +884,221 @@ export function App() {
               </div>
             </div>
 
-            {/* DAY VIEW */}
-            {chainViewMode === 'day' && (
-              <div className="space-y-6">
-                {/* Day Selector */}
-                <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-                  {weekDays.map((day) => {
-                    const dayCount = HOURS.filter((h) => Boolean(slots[`${day.iso}_${h}`])).length;
-                    const isSelected = day.iso === selectedDayIso;
-                    return (
-                      <button
-                        key={day.iso}
-                        onClick={() => setSelectedDayIso(day.iso)}
-                        className={`p-3 rounded-xl border text-left transition ${
-                          isSelected
-                            ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20'
-                            : 'bg-slate-900 text-slate-200 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-sm">{day.name}</span>
-                          {day.isToday && (
-                            <span
-                              className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                                isSelected
-                                  ? 'bg-slate-950 text-amber-400'
-                                  : 'bg-amber-500/20 text-amber-300'
-                              }`}
-                            >
-                              Heute
-                            </span>
-                          )}
-                        </div>
-                        <div
-                          className={`text-xs mt-1 ${
-                            isSelected ? 'text-slate-900 font-medium' : 'text-slate-400'
-                          }`}
-                        >
-                          {day.formatted}
-                        </div>
-                        <div
-                          className={`text-xs mt-2 font-semibold ${
-                            isSelected ? 'text-slate-950' : 'text-amber-400'
-                          }`}
-                        >
-                          {dayCount}/24 Std.
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 24 Hour Cards for Selected Day */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {HOURS.filter((h) =>
-                    onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true
-                  ).map((hour) => {
-                    const key = `${selectedDayObj.iso}_${hour}`;
-                    const entry = slots[key];
-                    const isMine =
-                      user && entry && (entry.userId === user.email || entry.name === user.name);
-                    const timeLabel = `${String(hour).padStart(2, '0')}:00 – ${String(
-                      (hour + 1) % 24
-                    ).padStart(2, '0')}:00`;
-
-                    return (
-                      <div
-                        key={hour}
-                        className={`rounded-xl p-4 border flex flex-col justify-between transition ${
-                          isMine
-                            ? 'bg-amber-500/15 border-amber-400'
-                            : entry
-                            ? 'bg-slate-900/90 border-emerald-500/30'
-                            : 'bg-slate-900/40 border-slate-800 hover:border-amber-500/40'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-sm font-bold text-white">
-                              {timeLabel}
-                            </span>
-                            {entry ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
-                                <CheckCircle2 className="w-3.5 h-3.5"/>
-                                Besetzt
-                              </span>
-                            ) : (
-                              <span className="text-xs font-medium text-amber-400">Frei</span>
-                            )}
-                          </div>
-
-                          <div className="mt-3 min-h-[40px]">
-                            {entry ? (
-                              <div>
-                                <p className="text-sm font-semibold text-white">{entry.name}</p>
-                                <p className="text-xs text-slate-400">{entry.city}</p>
-                              </div>
-                            ) : (
-                              <p className="text-xs text-slate-400">
-                                Noch kein Beter eingetragen.
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="mt-4">
-                          {!entry ? (
-                            <button
-                              onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                              className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"
-                            >
-                              + Ich bete in dieser Stunde
-                            </button>
-                          ) : isMine ? (
-                            <button
-                              onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                              className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-rose-300 border border-rose-500/30 font-semibold text-xs transition"
-                            >
-                              Austragen
-                            </button>
-                          ) : (
-                            <div className="w-full py-2 px-3 rounded-lg bg-slate-800/60 text-slate-400 text-center text-xs">
-                              Gebet abgedeckt
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+            {loadingData ? (
+              <div className="py-16 flex flex-col items-center justify-center text-slate-400 gap-3">
+                <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+                <p className="text-sm">Lade aktuelle Gebetskette...</p>
               </div>
-            )}
-
-            {/* 7-DAY MATRIX VIEW */}
-            {chainViewMode === 'matrix' && (
-              <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
-                <table className="w-full text-left border-collapse min-w-[820px]">
-                  <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/60">
-                      <th className="p-3 text-xs font-bold text-slate-400 uppercase w-24">
-                        Uhrzeit
-                      </th>
-                      {weekDays.map((day) => (
-                        <th key={day.iso} className="p-3 text-xs font-bold text-white">
-                          <div>{day.name}</div>
-                          <div className="text-[11px] font-normal text-slate-400">
-                            {day.formatted}
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70">
-                    {HOURS.map((hour) => (
-                      <tr key={hour} className="hover:bg-slate-800/30">
-                        <td className="p-2.5 font-mono text-xs text-slate-300 font-semibold">
-                          {String(hour).padStart(2, '0')}:00
-                        </td>
-                        {weekDays.map((day) => {
-                          const key = `${day.iso}_${hour}`;
-                          const entry = slots[key];
-                          const isMine =
-                            user &&
-                            entry &&
-                            (entry.userId === user.email || entry.name === user.name);
-
-                          if (onlyOpenSlots && entry) {
-                            return (
-                              <td key={day.iso} className="p-1.5">
-                                <div className="h-9 rounded-lg bg-slate-950/40" />
-                              </td>
-                            );
-                          }
-
-                          return (
-                            <td key={day.iso} className="p-1.5">
-                              {entry ? (
-                                <button
-                                  onClick={() => isMine && handleToggleSlot(day.iso, hour)}
-                                  title={
-                                    isMine
-                                      ? 'Klicken zum Austragen'
-                                      : `${entry.name} (${entry.city})`
-                                  }
-                                  className={`w-full h-9 px-2 rounded-lg text-xs font-medium truncate text-left transition ${
-                                    isMine
-                                      ? 'bg-amber-500 text-slate-950 font-bold'
-                                      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default'
+            ) : (
+              <>
+                {/* DAY VIEW */}
+                {chainViewMode === 'day' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                      {weekDays.map((day) => {
+                        const dayCount = HOURS.filter((h) =>
+                          Boolean(slots[`${day.iso}_${h}`])
+                        ).length;
+                        const isSelected = day.iso === selectedDayIso;
+                        return (
+                          <button
+                            key={day.iso}
+                            onClick={() => setSelectedDayIso(day.iso)}
+                            className={`p-3 rounded-xl border text-left transition ${
+                              isSelected
+                                ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20'
+                                : 'bg-slate-900 text-slate-200 border-slate-800 hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-sm">{day.name}</span>
+                              {day.isToday && (
+                                <span
+                                  className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                                    isSelected
+                                      ? 'bg-slate-950 text-amber-400'
+                                      : 'bg-amber-500/20 text-amber-300'
                                   }`}
                                 >
-                                  {entry.name}
+                                  Heute
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              className={`text-xs mt-1 ${
+                                isSelected ? 'text-slate-900 font-medium' : 'text-slate-400'
+                              }`}
+                            >
+                              {day.formatted}
+                            </div>
+                            <div
+                              className={`text-xs mt-2 font-semibold ${
+                                isSelected ? 'text-slate-950' : 'text-amber-400'
+                              }`}
+                            >
+                              {dayCount}/24 Std.
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {HOURS.filter((h) =>
+                        onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true
+                      ).map((hour) => {
+                        const key = `${selectedDayObj.iso}_${hour}`;
+                        const entry = slots[key];
+                        const isMine =
+                          userProfile && entry && entry.userId === userProfile.id;
+                        const timeLabel = `${String(hour).padStart(2, '0')}:00 – ${String(
+                          (hour + 1) % 24
+                        ).padStart(2, '0')}:00`;
+
+                        return (
+                          <div
+                            key={hour}
+                            className={`rounded-xl p-4 border flex flex-col justify-between transition ${
+                              isMine
+                                ? 'bg-amber-500/15 border-amber-400'
+                                : entry
+                                ? 'bg-slate-900/90 border-emerald-500/30'
+                                : 'bg-slate-900/40 border-slate-800 hover:border-amber-500/40'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between">
+                                <span className="font-mono text-sm font-bold text-white">
+                                  {timeLabel}
+                                </span>
+                                {entry ? (
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    Besetzt
+                                  </span>
+                                ) : (
+                                  <span className="text-xs font-medium text-amber-400">Frei</span>
+                                )}
+                              </div>
+
+                              <div className="mt-3 min-h-[40px]">
+                                {entry ? (
+                                  <div>
+                                    <p className="text-sm font-semibold text-white">{entry.name}</p>
+                                    <p className="text-xs text-slate-400">{entry.city}</p>
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-slate-400">
+                                    Noch kein Beter eingetragen.
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="mt-4">
+                              {!entry ? (
+                                <button
+                                  disabled={submittingSlot}
+                                  onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
+                                  className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition"
+                                >
+                                  + Ich bete in dieser Stunde
+                                </button>
+                              ) : isMine ? (
+                                <button
+                                  onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
+                                  className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-rose-300 border border-rose-500/30 font-semibold text-xs transition"
+                                >
+                                  Austragen
                                 </button>
                               ) : (
-                                <button
-                                  onClick={() => handleToggleSlot(day.iso, hour)}
-                                  className="w-full h-9 px-2 rounded-lg border border-dashed border-slate-700 hover:border-amber-400 hover:bg-amber-500/10 text-slate-500 hover:text-amber-300 text-xs transition"
-                                >
-                                  + Frei
-                                </button>
+                                <div className="w-full py-2 px-3 rounded-lg bg-slate-800/60 text-slate-400 text-center text-xs">
+                                  Gebet abgedeckt
+                                </div>
                               )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 7-DAY MATRIX VIEW */}
+                {chainViewMode === 'matrix' && (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
+                    <table className="w-full text-left border-collapse min-w-[820px]">
+                      <thead>
+                        <tr className="border-b border-slate-800 bg-slate-950/60">
+                          <th className="p-3 text-xs font-bold text-slate-400 uppercase w-24">
+                            Uhrzeit
+                          </th>
+                          {weekDays.map((day) => (
+                            <th key={day.iso} className="p-3 text-xs font-bold text-white">
+                              <div>{day.name}</div>
+                              <div className="text-[11px] font-normal text-slate-400">
+                                {day.formatted}
+                              </div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/70">
+                        {HOURS.map((hour) => (
+                          <tr key={hour} className="hover:bg-slate-800/30">
+                            <td className="p-2.5 font-mono text-xs text-slate-300 font-semibold">
+                              {String(hour).padStart(2, '0')}:00
                             </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                            {weekDays.map((day) => {
+                              const key = `${day.iso}_${hour}`;
+                              const entry = slots[key];
+                              const isMine =
+                                userProfile && entry && entry.userId === userProfile.id;
+
+                              if (onlyOpenSlots && entry) {
+                                return (
+                                  <td key={day.iso} className="p-1.5">
+                                    <div className="h-9 rounded-lg bg-slate-950/40" />
+                                  </td>
+                                );
+                              }
+
+                              return (
+                                <td key={day.iso} className="p-1.5">
+                                  {entry ? (
+                                    <button
+                                      onClick={() => isMine && handleToggleSlot(day.iso, hour)}
+                                      title={
+                                        isMine
+                                          ? 'Klicken zum Austragen'
+                                          : `${entry.name} (${entry.city})`
+                                      }
+                                      className={`w-full h-9 px-2 rounded-lg text-xs font-medium truncate text-left transition ${
+                                        isMine
+                                          ? 'bg-amber-500 text-slate-950 font-bold'
+                                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default'
+                                      }`}
+                                    >
+                                      {entry.name}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleToggleSlot(day.iso, hour)}
+                                      className="w-full h-9 px-2 rounded-lg border border-dashed border-slate-700 hover:border-amber-400 hover:bg-amber-500/10 text-slate-500 hover:text-amber-300 text-xs transition"
+                                    >
+                                      + Frei
+                                    </button>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -960,14 +1106,13 @@ export function App() {
         {/* TAB 3: PRAYER REQUESTS */}
         {activeTab === 'requests' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Form to submit new request */}
             <div className="lg:col-span-1">
               <form
                 onSubmit={handleAddRequest}
                 className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 sticky top-24"
               >
                 <div className="flex items-center gap-2 text-amber-400 font-bold">
-                  <Plus className="w-5 h-5"/>
+                  <Plus className="w-5 h-5" />
                   <h2>Gebetsanliegen teilen</h2>
                 </div>
                 <p className="text-xs text-slate-400">
@@ -1029,14 +1174,14 @@ export function App() {
 
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition"
+                  disabled={submittingReq}
+                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm transition"
                 >
-                  Gebetsanliegen veröffentlichen
+                  {submittingReq ? 'Wird gespeichert...' : 'Gebetsanliegen veröffentlichen'}
                 </button>
               </form>
             </div>
 
-            {/* List of Prayer Requests */}
             <div className="lg:col-span-2 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-bold text-white">Aktuelle Gebetsanliegen</h1>
@@ -1063,63 +1208,75 @@ export function App() {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                {filteredRequests.map((req) => {
-                  const isSupporting = user && req.supporters.includes(user.name);
-                  return (
-                    <div
-                      key={req.id}
-                      className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-semibold">
-                          {req.category}
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          Von {req.author} · {req.date}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="text-lg font-bold text-white">{req.title}</h3>
-                        <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-                          {req.description}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-xs text-slate-400">
-                          <span className="text-amber-400 font-bold">{req.supporters.length}</span>{' '}
-                          Beter stehen mit ein
-                          {req.supporters.length > 0 && (
-                            <span className="text-slate-500">
-                              {' '}
-                              ({req.supporters.slice(0, 3).join(', ')}
-                              {req.supporters.length > 3 ? ' ...' : ''})
-                            </span>
-                          )}
+              {filteredRequests.length === 0 ? (
+                <div className="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-slate-400 text-sm">
+                  Noch keine Gebetsanliegen in dieser Kategorie. Teile gerne das erste Anliegen!
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredRequests.map((req) => {
+                    const isSupporting =
+                      userProfile && req.supporters.some((s) => s.uid === userProfile.id);
+                    return (
+                      <div
+                        key={req.id}
+                        className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-semibold">
+                            {req.category}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            Von {req.author} · {req.date}
+                          </span>
                         </div>
 
-                        <button
-                          onClick={() => handleTogglePrayForRequest(req.id)}
-                          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-                            isSupporting
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                          }`}
-                        >
-                          <Heart className="w-3.5 h-3.5"/>
-                          {isSupporting
-                            ? 'Du betest mit ✓'
-                            : user
-                            ? 'Ich bete mit'
-                            : 'Einloggen & mitbeten'}
-                        </button>
+                        <div>
+                          <h3 className="text-lg font-bold text-white">{req.title}</h3>
+                          <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
+                            {req.description}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-xs text-slate-400">
+                            <span className="text-amber-400 font-bold">
+                              {req.supporters.length}
+                            </span>{' '}
+                            Beter stehen mit ein
+                            {req.supporters.length > 0 && (
+                              <span className="text-slate-500">
+                                {' '}
+                                ({req.supporters
+                                  .slice(0, 3)
+                                  .map((s) => s.name)
+                                  .join(', ')}
+                                {req.supporters.length > 3 ? ' ...' : ''})
+                              </span>
+                            )}
+                          </div>
+
+                          <button
+                            onClick={() => handleTogglePrayForRequest(req)}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                              isSupporting
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            }`}
+                          >
+                            <Heart className="w-3.5 h-3.5" />
+                            {isSupporting
+                              ? 'Du betest mit ✓'
+                              : userProfile
+                              ? 'Ich bete mit'
+                              : 'Einloggen & mitbeten'}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1129,7 +1286,7 @@ export function App() {
           <div className="max-w-4xl mx-auto space-y-8">
             <div className="text-center space-y-3">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-semibold">
-                <HandHeart className="w-4 h-4"/>
+                <HandHeart className="w-4 h-4" />
                 Reichweite für das Evangelium
               </span>
               <h1 className="text-3xl font-extrabold text-white">
@@ -1142,7 +1299,6 @@ export function App() {
               </p>
             </div>
 
-            {/* Campaign Progress */}
             <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-3">
               <div className="flex justify-between text-sm font-bold">
                 <span className="text-white">Aktuelles Monatsziel: Österreichweite Reichweite</span>
@@ -1167,7 +1323,6 @@ export function App() {
               </div>
             </div>
 
-            {/* Donation Selector */}
             <div className="rounded-2xl bg-slate-900 border border-amber-500/20 p-6 sm:p-8 space-y-6">
               <div className="flex justify-center">
                 <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
@@ -1239,8 +1394,7 @@ export function App() {
                     {donationType === 'monthly' ? 'monatlich' : 'einmalig'})!
                   </p>
                   <p className="text-xs text-emerald-200/80">
-                    Hinweis: Hier wird im nächsten Schritt dein echter Zahlungsanbieter (z. B.
-                    Stripe oder PayPal) verknüpft.
+                    Hinweis: Hier wird im nächsten Schritt dein Stripe- oder PayPal-Link hinterlegt.
                   </p>
                 </div>
               ) : (
@@ -1259,11 +1413,11 @@ export function App() {
         {/* TAB 5: MEMBER LOGIN & PROFILE */}
         {activeTab === 'profile' && (
           <div className="max-w-5xl mx-auto">
-            {!user ? (
+            {!userProfile ? (
               <div className="max-w-md mx-auto rounded-2xl bg-slate-900 border border-slate-800 p-8 space-y-6">
                 <div className="text-center space-y-2">
                   <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
-                    <LogIn className="w-6 h-6"/>
+                    <LogIn className="w-6 h-6" />
                   </div>
                   <h1 className="text-2xl font-bold text-white">
                     {authMode === 'login' ? 'Member Login' : 'Konto erstellen'}
@@ -1274,7 +1428,52 @@ export function App() {
                   </p>
                 </div>
 
-                <form onSubmit={handleAuthSubmit} className="space-y-4">
+                {/* Google Quick Login */}
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 transition"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                  Mit Google fortfahren
+                </button>
+
+                <div className="relative flex items-center justify-center">
+                  <div className="border-t border-slate-800 w-full" />
+                  <span className="bg-slate-900 px-3 text-xs text-slate-500">oder per E-Mail</span>
+                  <div className="border-t border-slate-800 w-full" />
+                </div>
+
+                {authNotice && (
+                  <div
+                    className={`p-3 rounded-xl text-xs border ${
+                      authNotice.type === 'error'
+                        ? 'bg-rose-950/60 border-rose-500/40 text-rose-200'
+                        : 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+                    }`}
+                  >
+                    {authNotice.text}
+                  </div>
+                )}
+
+                <form onSubmit={handleEmailAuth} className="space-y-4">
                   {authMode === 'register' && (
                     <>
                       <div>
@@ -1319,28 +1518,42 @@ export function App() {
                     />
                   </div>
 
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Passwort
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="Mindestens 6 Zeichen"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    />
+                  </div>
+
                   <button
                     type="submit"
-                    className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition"
+                    disabled={authLoading}
+                    className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm transition"
                   >
-                    {authMode === 'login' ? 'Anmelden' : 'Registrieren'}
+                    {authLoading
+                      ? 'Bitte warten...'
+                      : authMode === 'login'
+                      ? 'Anmelden'
+                      : 'Registrieren'}
                   </button>
                 </form>
 
-                <div className="pt-2 border-t border-slate-800 space-y-3">
-                  <button
-                    onClick={handleDemoLogin}
-                    className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold transition"
-                  >
-                    Schnell-Login mit Demo-Konto testen
-                  </button>
-
+                <div className="pt-2 border-t border-slate-800">
                   <p className="text-center text-xs text-slate-400">
                     {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits registriert?'}{' '}
                     <button
-                      onClick={() =>
-                        setAuthMode(authMode === 'login' ? 'register' : 'login')
-                      }
+                      onClick={() => {
+                        setAuthMode(authMode === 'login' ? 'register' : 'login');
+                        setAuthNotice(null);
+                      }}
                       className="text-amber-400 font-semibold hover:underline"
                     >
                       {authMode === 'login' ? 'Jetzt registrieren' : 'Zum Login'}
@@ -1354,21 +1567,21 @@ export function App() {
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-xl flex items-center justify-center">
-                      {user.name.charAt(0).toUpperCase()}
+                      {userProfile.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <h1 className="text-xl font-bold text-white">{user.name}</h1>
+                      <h1 className="text-xl font-bold text-white">{userProfile.name}</h1>
                       <p className="text-xs text-slate-400">
-                        {user.city} · {user.email}
+                        {userProfile.city} · {userProfile.email}
                       </p>
                     </div>
                   </div>
 
                   <button
-                    onClick={() => setUser(null)}
+                    onClick={handleLogout}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
                   >
-                    <LogOut className="w-4 h-4"/>
+                    <LogOut className="w-4 h-4" />
                     Abmelden
                   </button>
                 </div>
@@ -1377,7 +1590,7 @@ export function App() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
                     <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase">
-                      <Clock className="w-4 h-4"/>
+                      <Clock className="w-4 h-4" />
                       Gebetsstunden gesamt
                     </div>
                     <p className="text-3xl font-extrabold text-white mt-2">{totalUserHours}</p>
@@ -1388,7 +1601,7 @@ export function App() {
 
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
                     <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase">
-                      <Heart className="w-4 h-4"/>
+                      <Heart className="w-4 h-4" />
                       Mitgetragene Anliegen
                     </div>
                     <p className="text-3xl font-extrabold text-white mt-2">
@@ -1399,7 +1612,7 @@ export function App() {
 
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5">
                     <div className="flex items-center gap-2 text-sky-400 text-xs font-bold uppercase">
-                      <Award className="w-4 h-4"/>
+                      <Award className="w-4 h-4" />
                       Gebets-Status
                     </div>
                     <p className="text-xl font-extrabold text-white mt-2">
@@ -1492,7 +1705,7 @@ export function App() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase">
-                        <BookOpen className="w-4 h-4"/>
+                        <BookOpen className="w-4 h-4" />
                         Gebets-Fokus-Timer & Leitfaden (60 Minuten)
                       </div>
                       <h2 className="text-xl font-bold text-white mt-1">
@@ -1510,9 +1723,9 @@ export function App() {
                         title={timerRunning ? 'Pause' : 'Start'}
                       >
                         {timerRunning ? (
-                          <Pause className="w-5 h-5"/>
+                          <Pause className="w-5 h-5" />
                         ) : (
-                          <Play className="w-5 h-5"/>
+                          <Play className="w-5 h-5" />
                         )}
                       </button>
                       <button
@@ -1523,7 +1736,7 @@ export function App() {
                         className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
                         title="Zurücksetzen"
                       >
-                        <RotateCcw className="w-5 h-5"/>
+                        <RotateCcw className="w-5 h-5" />
                       </button>
                     </div>
                   </div>
@@ -1565,7 +1778,7 @@ export function App() {
                 onClick={() => setGuestModalSlot(null)}
                 className="text-slate-400 hover:text-white"
               >
-                <X className="w-5 h-5"/>
+                <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-xs text-slate-300">
@@ -1610,9 +1823,10 @@ export function App() {
               </button>
               <button
                 type="submit"
+                disabled={submittingSlot}
                 className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold"
               >
-                Verbindlich eintragen
+                {submittingSlot ? 'Speichert...' : 'Verbindlich eintragen'}
               </button>
             </div>
           </form>
@@ -1623,7 +1837,7 @@ export function App() {
       <footer className="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-400"/>
+            <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>Prayer Revival Österreich · Gemeinsam im Gebet für Erweckung</span>
           </div>
           <div>prayer-revival.at</div>
