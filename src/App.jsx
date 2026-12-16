@@ -114,87 +114,19 @@ function CrossEqualsHeart({ className = 'h-6 w-auto' }) {
   );
 }
 
-function MistCrossesBackdrop() {
+function RealPhotoBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-zinc-400"
     >
-      {/* Nebel-Grauton wie im Referenzbild */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{
-          background:
-            'linear-gradient(180deg, #C6C8C7 0%, #B4B6B5 48%, #9B9E9D 82%, #7E8180 100%)'
+          backgroundImage: 'url("/hintergrund-kreuze.jpg")'
         }}
       />
-
-      {/* Feine Film-/Nebelkörnung */}
-      <svg className="absolute inset-0 w-full h-full opacity-25 mix-blend-overlay">
-        <filter id="mistGrainFilter">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
-            stitchTiles="stitch"
-          />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#mistGrainFilter)" />
-      </svg>
-
-      {/* Sanfte Wolkenbänder & drei Kreuze über dem Horizont */}
-      <svg
-        viewBox="0 0 1440 900"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="absolute inset-0 w-full h-full"
-        preserveAspectRatio="xMidYMax slice"
-      >
-        <defs>
-          <radialGradient id="mistGlowUpper" cx="50%" cy="28%" r="48%">
-            <stop offset="0%" stopColor="#E4E5E4" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#B4B6B5" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="cloudBandGrad" x1="0" y1="540" x2="0" y2="820" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#8C8F8E" stopOpacity="0.08" />
-            <stop offset="55%" stopColor="#686B6A" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#3B3D3C" stopOpacity="0.62" />
-          </linearGradient>
-        </defs>
-
-        <ellipse cx="720" cy="240" rx="680" ry="260" fill="url(#mistGlowUpper)" />
-
-        {/* Weiche Wolkenzüge */}
-        <path
-          d="M-80 650C120 600 280 635 470 610C660 585 840 645 1060 615C1240 590 1360 620 1520 655V835H-80V650Z"
-          fill="url(#cloudBandGrad)"
-        />
-        <path
-          d="M-60 725C160 695 360 735 580 710C800 685 1020 730 1250 700C1350 688 1410 705 1500 720V840H-60V725Z"
-          fill="#5C5F5E"
-          fillOpacity="0.35"
-        />
-
-        {/* Drei Kreuze auf dem fernen Hügelkamm */}
-        <g opacity="0.62" stroke="#27272A" strokeLinecap="round">
-          {/* Linkes Kreuz */}
-          <path d="M548 808V774M538 784H558" strokeWidth="2.8" />
-          {/* Mittleres Kreuz (etwas höher) */}
-          <path d="M720 806V766M708 778H732" strokeWidth="3.2" />
-          {/* Rechtes Kreuz */}
-          <path d="M892 809V777M883 786H901" strokeWidth="2.6" />
-        </g>
-
-        {/* Dunkler Hügelhorizont unten */}
-        <path
-          d="M-40 818C240 796 520 801 760 805C1010 809 1240 798 1480 816V920H-40V818Z"
-          fill="#222323"
-        />
-        <path
-          d="M-40 842C320 824 680 832 1060 828C1240 826 1370 832 1480 840V920H-40V842Z"
-          fill="#181919"
-        />
-      </svg>
+      <div className="absolute inset-0 bg-zinc-200/35" />
     </div>
   );
 }
@@ -745,10 +677,10 @@ export function App() {
       style={{ fontFamily: SEGOE_PRINT_FONT }}
       className="relative min-h-screen text-zinc-900 flex flex-col selection:bg-red-800 selection:text-white"
     >
-      <MistCrossesBackdrop />
+      <RealPhotoBackdrop />
 
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-300/80 shadow-sm">
+      <header className="sticky top-0 z-40 bg-white border-b border-zinc-300 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <button
             onClick={() => setActiveTab('vision')}
@@ -758,10 +690,10 @@ export function App() {
               <Flame className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-lg tracking-tight text-zinc-900 block leading-none">
+              <span className="font-bold text-lg tracking-tight text-zinc-950 block leading-none">
                 Prayer Revival
               </span>
-              <span className="text-xs text-red-800 font-semibold">
+              <span className="text-xs text-red-800 font-bold">
                 24/7 Gebet für Österreich
               </span>
             </div>
@@ -776,10 +708,10 @@ export function App() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all ${
                     isActive
                       ? 'bg-red-800 text-white shadow-sm shadow-red-900/25'
-                      : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100'
+                      : 'text-zinc-800 hover:text-zinc-950 hover:bg-zinc-100'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -792,7 +724,7 @@ export function App() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-zinc-700 hover:bg-zinc-100"
+            className="md:hidden p-2 rounded-lg text-zinc-800 hover:bg-zinc-100"
             aria-label="Menü öffnen"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -812,10 +744,10 @@ export function App() {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold ${
                     isActive
                       ? 'bg-red-800 text-white'
-                      : 'text-zinc-700 hover:bg-zinc-100'
+                      : 'text-zinc-800 hover:bg-zinc-100'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -831,10 +763,10 @@ export function App() {
       {feedbackMsg && (
         <div className="fixed bottom-5 right-5 z-50 max-w-sm">
           <div
-            className={`px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center gap-2.5 ${
+            className={`px-4 py-3 rounded-xl shadow-xl border text-sm font-bold flex items-center gap-2.5 ${
               feedbackMsg.type === 'error'
                 ? 'bg-red-950 border-red-800 text-red-50'
-                : 'bg-zinc-900 border-red-700 text-white'
+                : 'bg-zinc-950 border-red-700 text-white'
             }`}
           >
             <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
@@ -848,34 +780,34 @@ export function App() {
         {/* TAB 1: VISION & START */}
         {activeTab === 'vision' && (
           <div className="space-y-10">
-            <section className="relative overflow-hidden rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-md p-8 sm:p-12">
+            <section className="relative overflow-hidden rounded-3xl bg-white border border-zinc-300 shadow-lg p-8 sm:p-12">
               <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-950 via-red-700 to-red-900" />
 
               <div className="max-w-3xl space-y-6 relative z-10">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-800 text-xs font-bold uppercase tracking-wider">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-300 text-red-800 text-xs font-bold uppercase tracking-wider">
                     <Sparkles className="w-3.5 h-3.5" />
                     Gebetsbewegung für Österreich
                   </div>
-                  <div className="inline-flex items-center px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-900">
+                  <div className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-zinc-300 text-zinc-950">
                     <CrossEqualsHeart className="h-6 w-auto" />
                   </div>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-extrabold text-zinc-900 tracking-tight leading-tight">
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-zinc-950 tracking-tight leading-tight">
                   Ein ununterbrochenes Feuer des Gebets über{' '}
                   <span className="text-red-800">Österreich</span>.
                 </h1>
 
-                <p className="text-lg text-zinc-600 leading-relaxed">
-                  <strong className="text-zinc-900">Prayer Revival</strong> ist aus einer klaren
+                <p className="text-lg text-zinc-800 leading-relaxed">
+                  <strong className="text-zinc-950">Prayer Revival</strong> ist aus einer klaren
                   Vision von Gott entstanden: Dass wir als Nachfolger Jesu zusammenstehen, 24
                   Stunden am Tag und 7 Tage die Woche für eine geistliche Erweckung in Österreich
                   beten und eine lebendige Community aufbauen, die dafür brennt, Gottes Wort und
                   das Evangelium mutig zu verkünden.
                 </p>
 
-                <blockquote className="border-l-4 border-red-800 bg-zinc-50 rounded-r-xl pl-5 pr-4 py-3 text-zinc-700 italic text-sm sm:text-base">
+                <blockquote className="border-l-4 border-red-800 bg-white rounded-r-xl pl-5 pr-4 py-3 text-zinc-800 italic text-sm sm:text-base border border-zinc-200 border-l-4 border-l-red-800">
                   „Wenn mein Volk, über dem mein Name ausgerufen ist, sich demütigt, betet, mein
                   Angesicht sucht und umkehrt von seinen bösen Wegen, dann will ich vom Himmel her
                   hören und ihr Land heilen.“ — 2. Chronik 7,14 (sinngemäß)
@@ -892,13 +824,13 @@ export function App() {
                     </button>
                     <button
                       onClick={() => setActiveTab('requests')}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-semibold border border-zinc-300 transition"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 font-bold border border-zinc-300 transition"
                     >
                       Gebetsanliegen ansehen
                     </button>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-600 bg-zinc-100/90 border border-zinc-200 px-3.5 py-2 rounded-xl">
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-zinc-800 bg-white border border-zinc-300 px-3.5 py-2 rounded-xl">
                     <Compass className="w-4 h-4 text-red-800 shrink-0" />
                     <span>Fokus heute: Mut zum Zeugnis &amp; Einheit in allen Bundesländern</span>
                   </div>
@@ -908,13 +840,13 @@ export function App() {
 
             {/* Live Week Progress & Current Prayer */}
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 flex flex-col justify-between space-y-4">
+              <div className="lg:col-span-2 rounded-2xl bg-white border border-zinc-300 shadow-md p-6 flex flex-col justify-between space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold text-zinc-900">
+                    <h2 className="text-lg font-bold text-zinc-950">
                       Live-Wochenabdeckung (168 Stunden)
                     </h2>
-                    <p className="text-sm text-zinc-500">
+                    <p className="text-sm text-zinc-600">
                       {weekDays[0].formatted} – {weekDays[6].formatted}
                     </p>
                   </div>
@@ -925,32 +857,32 @@ export function App() {
                   </span>
                 </div>
 
-                <div className="w-full h-4 bg-zinc-200 rounded-full overflow-hidden">
+                <div className="w-full h-4 bg-zinc-200 rounded-full overflow-hidden border border-zinc-300">
                   <div
-                    className="h-full bg-gradient-to-r from-red-900 via-red-700 to-red-600 transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-red-950 via-red-800 to-red-600 transition-all duration-500"
                     style={{ width: `${Math.max(coveragePercent, 3)}%` }}
                   />
                 </div>
 
-                <p className="text-sm text-zinc-600">
+                <p className="text-sm text-zinc-700">
                   Alle Einträge werden live für ganz Österreich synchronisiert. Wähle eine noch
                   freie Stunde in der Gebetskette und schließe eine Lücke!
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-red-200 shadow-sm p-6 flex flex-col justify-between">
+              <div className="rounded-2xl bg-white border border-red-300 shadow-md p-6 flex flex-col justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase tracking-wider">
                     <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
                     Gerade jetzt ({String(currentHour).padStart(2, '0')}:00 –{' '}
                     {String((currentHour + 1) % 24).padStart(2, '0')}:00 Uhr)
                   </div>
-                  <h3 className="text-xl font-bold text-zinc-900">
+                  <h3 className="text-xl font-bold text-zinc-950">
                     {currentActivePrayer
                       ? `${currentActivePrayer.name} (${currentActivePrayer.city})`
                       : 'Diese Stunde ist noch frei!'}
                   </h3>
-                  <p className="text-sm text-zinc-600">
+                  <p className="text-sm text-zinc-700">
                     {currentActivePrayer
                       ? 'Steht aktuell im Gebet für Erweckung in Österreich.'
                       : 'Übernimm jetzt diese Stunde im Gebet.'}
@@ -959,7 +891,7 @@ export function App() {
 
                 <button
                   onClick={() => setActiveTab('chain')}
-                  className="mt-4 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 font-semibold text-sm border border-red-200 transition"
+                  className="mt-4 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 font-bold text-sm border border-red-300 transition"
                 >
                   Zur 24/7 Gebetskette →
                 </button>
@@ -968,37 +900,39 @@ export function App() {
 
             {/* 3 Pillars of the Vision */}
             <section className="space-y-4">
-              <h2 className="text-2xl font-bold text-zinc-900">Unsere Vision für Österreich</h2>
+              <h2 className="text-2xl font-extrabold text-zinc-950 bg-white inline-block px-4 py-1.5 rounded-xl border border-zinc-300 shadow-sm">
+                Unsere Vision für Österreich
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
-                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
+                <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Clock className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-900">1. 24/7 Gebetsaltar</h3>
-                  <p className="text-sm text-zinc-600 leading-relaxed">
+                  <h3 className="text-lg font-bold text-zinc-950">1. 24/7 Gebetsaltar</h3>
+                  <p className="text-sm text-zinc-700 leading-relaxed">
                     Wie ein ununterbrochenes Feuer auf dem Altar wollen wir sicherstellen, dass zu
                     jeder Tages- und Nachtzeit jemand in Österreich vor Gott steht und für unser
                     Land eintritt.
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
-                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
+                <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Users className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-900">2. Brennende Community</h3>
-                  <p className="text-sm text-zinc-600 leading-relaxed">
+                  <h3 className="text-lg font-bold text-zinc-950">2. Brennende Community</h3>
+                  <p className="text-sm text-zinc-700 leading-relaxed">
                     Wir verbinden Christen aus allen Bundesländern und Gemeinden, die Hunger nach
                     mehr von Gott haben, einander ermutigen und gemeinsam Gebetsanliegen tragen.
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
-                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
+                <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Globe className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-900">3. Evangelium verkünden</h3>
-                  <p className="text-sm text-zinc-600 leading-relaxed">
+                  <h3 className="text-lg font-bold text-zinc-950">3. Evangelium verkünden</h3>
+                  <p className="text-sm text-zinc-700 leading-relaxed">
                     Gebet führt zur Tat: Wir rüsten einander aus, Gottes Wort freimütig in unseren
                     Städten, Schulen, Arbeitsplätzen und Familien weiterzugeben und Gottes Wirken
                     zu sehen.
@@ -1012,12 +946,12 @@ export function App() {
         {/* TAB 2: 24/7 PRAYER CHAIN */}
         {activeTab === 'chain' && (
           <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950">
                   24/7 Gebetskette – Aktuelle Woche
                 </h1>
-                <p className="text-zinc-600 text-sm mt-1">
+                <p className="text-zinc-700 text-sm mt-1">
                   Wähle deinen Tag und eine Stunde aus, um dich für das Gebet einzutragen (
                   {coveredSlotsCount} von 168 Stunden besetzt).
                 </p>
@@ -1026,33 +960,33 @@ export function App() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setOnlyOpenSlots(!onlyOpenSlots)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium border transition ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold border transition ${
                     onlyOpenSlots
                       ? 'bg-red-50 border-red-700 text-red-900'
-                      : 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                      : 'bg-white border-zinc-300 text-zinc-800 hover:bg-zinc-100'
                   }`}
                 >
                   <Filter className="w-4 h-4" />
                   Nur offene Stunden
                 </button>
 
-                <div className="inline-flex rounded-xl bg-zinc-200/80 p-1 border border-zinc-300">
+                <div className="inline-flex rounded-xl bg-white p-1 border border-zinc-300">
                   <button
                     onClick={() => setChainViewMode('day')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                       chainViewMode === 'day'
                         ? 'bg-red-800 text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-950'
+                        : 'text-zinc-800 hover:bg-zinc-100'
                     }`}
                   >
                     Tagesansicht
                   </button>
                   <button
                     onClick={() => setChainViewMode('matrix')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                       chainViewMode === 'matrix'
                         ? 'bg-red-800 text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-950'
+                        : 'text-zinc-800 hover:bg-zinc-100'
                     }`}
                   >
                     7-Tage-Matrix
@@ -1062,9 +996,9 @@ export function App() {
             </div>
 
             {loadingData ? (
-              <div className="py-16 flex flex-col items-center justify-center text-zinc-500 gap-3">
+              <div className="py-16 rounded-2xl bg-white border border-zinc-300 flex flex-col items-center justify-center text-zinc-700 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-red-800" />
-                <p className="text-sm">Lade aktuelle Gebetskette...</p>
+                <p className="text-sm font-bold">Lade aktuelle Gebetskette...</p>
               </div>
             ) : (
               <>
@@ -1083,8 +1017,8 @@ export function App() {
                             onClick={() => setSelectedDayIso(day.iso)}
                             className={`p-3 rounded-xl border text-left transition ${
                               isSelected
-                                ? 'bg-red-800 text-white border-red-900 shadow-md shadow-red-900/20'
-                                : 'bg-white/95 text-zinc-800 border-zinc-200 hover:border-red-300'
+                                ? 'bg-red-800 text-white border-red-950 shadow-md'
+                                : 'bg-white text-zinc-900 border-zinc-300 hover:border-red-500'
                             }`}
                           >
                             <div className="flex items-center justify-between">
@@ -1094,7 +1028,7 @@ export function App() {
                                   className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
                                     isSelected
                                       ? 'bg-white text-red-900'
-                                      : 'bg-red-50 text-red-800 border border-red-200'
+                                      : 'bg-red-50 text-red-800 border border-red-300'
                                   }`}
                                 >
                                   Heute
@@ -1103,13 +1037,13 @@ export function App() {
                             </div>
                             <div
                               className={`text-xs mt-1 ${
-                                isSelected ? 'text-red-100' : 'text-zinc-500'
+                                isSelected ? 'text-red-100' : 'text-zinc-600'
                               }`}
                             >
                               {day.formatted}
                             </div>
                             <div
-                              className={`text-xs mt-2 font-semibold ${
+                              className={`text-xs mt-2 font-bold ${
                                 isSelected ? 'text-white' : 'text-red-800'
                               }`}
                             >
@@ -1138,24 +1072,24 @@ export function App() {
                             key={hour}
                             className={`rounded-xl p-4 border flex flex-col justify-between transition ${
                               isMine
-                                ? 'bg-red-50 border-red-700 shadow-sm'
+                                ? 'bg-red-50 border-red-800 shadow-md'
                                 : entry
-                                ? 'bg-white/95 border-zinc-300'
-                                : 'bg-white/95 border-zinc-200 hover:border-red-400'
+                                ? 'bg-white border-zinc-300 shadow-sm'
+                                : 'bg-white border-zinc-300 hover:border-red-600 shadow-sm'
                             }`}
                           >
                             <div>
                               <div className="flex items-center justify-between">
-                                <span className="font-mono text-sm font-bold text-zinc-900">
+                                <span className="font-mono text-sm font-bold text-zinc-950">
                                   {timeLabel}
                                 </span>
                                 {entry ? (
-                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-800">
+                                  <span className="inline-flex items-center gap-1 text-xs font-bold text-red-800">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     Besetzt
                                   </span>
                                 ) : (
-                                  <span className="text-xs font-semibold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-full">
+                                  <span className="text-xs font-bold text-zinc-800 bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded-full">
                                     Frei
                                   </span>
                                 )}
@@ -1164,13 +1098,13 @@ export function App() {
                               <div className="mt-3 min-h-[40px]">
                                 {entry ? (
                                   <div>
-                                    <p className="text-sm font-semibold text-zinc-900">
+                                    <p className="text-sm font-bold text-zinc-950">
                                       {entry.name}
                                     </p>
-                                    <p className="text-xs text-zinc-500">{entry.city}</p>
+                                    <p className="text-xs text-zinc-600">{entry.city}</p>
                                   </div>
                                 ) : (
-                                  <p className="text-xs text-zinc-500">
+                                  <p className="text-xs text-zinc-600">
                                     Noch kein Beter eingetragen.
                                   </p>
                                 )}
@@ -1189,12 +1123,12 @@ export function App() {
                               ) : isMine ? (
                                 <button
                                   onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                                  className="w-full py-2 px-3 rounded-lg bg-zinc-100 hover:bg-red-50 text-red-800 border border-red-300 font-semibold text-xs transition"
+                                  className="w-full py-2 px-3 rounded-lg bg-white hover:bg-red-50 text-red-800 border border-red-400 font-bold text-xs transition"
                                 >
                                   Austragen
                                 </button>
                               ) : (
-                                <div className="w-full py-2 px-3 rounded-lg bg-zinc-100 text-zinc-500 text-center text-xs font-medium">
+                                <div className="w-full py-2 px-3 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 text-center text-xs font-bold">
                                   Gebet abgedeckt
                                 </div>
                               )}
@@ -1208,27 +1142,30 @@ export function App() {
 
                 {/* 7-DAY MATRIX VIEW */}
                 {chainViewMode === 'matrix' && (
-                  <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white/95 shadow-sm">
-                    <table className="w-full text-left border-collapse min-w-[820px]">
+                  <div className="overflow-x-auto rounded-2xl border border-zinc-300 bg-white shadow-lg">
+                    <table className="w-full text-left border-collapse min-w-[820px] bg-white">
                       <thead>
-                        <tr className="border-b border-zinc-200 bg-zinc-50">
-                          <th className="p-3 text-xs font-bold text-zinc-500 uppercase w-24">
+                        <tr className="border-b border-zinc-300 bg-white">
+                          <th className="p-3 text-xs font-extrabold text-zinc-900 uppercase w-24 border-r border-zinc-200">
                             Uhrzeit
                           </th>
                           {weekDays.map((day) => (
-                            <th key={day.iso} className="p-3 text-xs font-bold text-zinc-900">
+                            <th
+                              key={day.iso}
+                              className="p-3 text-xs font-extrabold text-zinc-950 border-r last:border-r-0 border-zinc-200"
+                            >
                               <div>{day.name}</div>
-                              <div className="text-[11px] font-normal text-zinc-500">
+                              <div className="text-[11px] font-semibold text-zinc-600">
                                 {day.formatted}
                               </div>
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-zinc-200/80">
+                      <tbody className="divide-y divide-zinc-200 bg-white">
                         {HOURS.map((hour) => (
-                          <tr key={hour} className="hover:bg-zinc-50/80">
-                            <td className="p-2.5 font-mono text-xs text-zinc-700 font-semibold">
+                          <tr key={hour} className="bg-white hover:bg-zinc-50">
+                            <td className="p-2.5 font-mono text-xs text-zinc-950 font-bold border-r border-zinc-200 bg-white">
                               {String(hour).padStart(2, '0')}:00
                             </td>
                             {weekDays.map((day) => {
@@ -1240,14 +1177,20 @@ export function App() {
 
                               if (onlyOpenSlots && entry) {
                                 return (
-                                  <td key={day.iso} className="p-1.5">
-                                    <div className="h-9 rounded-lg bg-zinc-100" />
+                                  <td
+                                    key={day.iso}
+                                    className="p-1.5 bg-white border-r last:border-r-0 border-zinc-200"
+                                  >
+                                    <div className="h-9 rounded-lg bg-white border border-zinc-200" />
                                   </td>
                                 );
                               }
 
                               return (
-                                <td key={day.iso} className="p-1.5">
+                                <td
+                                  key={day.iso}
+                                  className="p-1.5 bg-white border-r last:border-r-0 border-zinc-200"
+                                >
                                   {entry ? (
                                     <button
                                       onClick={() => isMine && handleToggleSlot(day.iso, hour)}
@@ -1256,22 +1199,22 @@ export function App() {
                                           ? 'Klicken zum Austragen'
                                           : `${entry.name} (${entry.city})`
                                       }
-                                      className={`w-full h-9 px-2 rounded-lg text-xs font-medium truncate text-left transition ${
+                                      className={`w-full h-9 px-2 rounded-lg text-xs font-bold truncate text-left transition ${
                                         isMine
-                                          ? 'bg-red-800 text-white font-bold'
-                                          : 'bg-zinc-100 text-zinc-800 border border-zinc-300 cursor-default'
+                                          ? 'bg-red-800 text-white'
+                                          : 'bg-white text-zinc-950 border border-zinc-300 cursor-default'
                                       }`}
                                     >
                                       {entry.name}
                                     </button>
                                   ) : past ? (
-                                    <div className="w-full h-9 px-2 rounded-lg bg-zinc-100/70 text-zinc-400 text-xs flex items-center justify-center">
+                                    <div className="w-full h-9 px-2 rounded-lg bg-white border border-zinc-200 text-zinc-500 text-xs flex items-center justify-center font-semibold">
                                       –
                                     </div>
                                   ) : (
                                     <button
                                       onClick={() => handleToggleSlot(day.iso, hour)}
-                                      className="w-full h-9 px-2 rounded-lg border border-dashed border-zinc-300 hover:border-red-700 hover:bg-red-50 text-zinc-500 hover:text-red-800 text-xs transition"
+                                      className="w-full h-9 px-2 rounded-lg bg-white border border-dashed border-zinc-400 hover:border-red-800 hover:bg-red-50 text-zinc-700 hover:text-red-800 text-xs font-bold transition"
                                     >
                                       + Frei
                                     </button>
@@ -1296,37 +1239,37 @@ export function App() {
             <div className="lg:col-span-1">
               <form
                 onSubmit={handleAddRequest}
-                className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-6 space-y-4 sticky top-24"
+                className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4 sticky top-24"
               >
                 <div className="flex items-center gap-2 text-red-800 font-bold">
                   <Plus className="w-5 h-5" />
                   <h2>Gebetsanliegen teilen</h2>
                 </div>
-                <p className="text-xs text-zinc-600">
+                <p className="text-xs text-zinc-700">
                   Teile dein Anliegen mit der Community in Österreich, damit andere verbindlich
                   mitbeten.
                 </p>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">Titel</label>
+                  <label className="block text-xs font-bold text-zinc-800 mb-1">Titel</label>
                   <input
                     type="text"
                     required
                     value={newReqTitle}
                     onChange={(e) => setNewReqTitle(e.target.value)}
                     placeholder="z.B. Heilung & Hoffnung für meine Stadt"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:outline-none focus:border-red-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950 focus:outline-none focus:border-red-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold text-zinc-800 mb-1">
                     Kategorie
                   </label>
                   <select
                     value={newReqCategory}
                     onChange={(e) => setNewReqCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:outline-none focus:border-red-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950 focus:outline-none focus:border-red-800"
                   >
                     <option value="Erweckung & Land">Erweckung & Land</option>
                     <option value="Gemeinde & Einheit">Gemeinde & Einheit</option>
@@ -1336,7 +1279,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-xs font-bold text-zinc-800 mb-1">
                     Beschreibung
                   </label>
                   <textarea
@@ -1345,16 +1288,16 @@ export function App() {
                     value={newReqDesc}
                     onChange={(e) => setNewReqDesc(e.target.value)}
                     placeholder="Wofür dürfen wir konkret beten?"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:outline-none focus:border-red-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950 focus:outline-none focus:border-red-800"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-zinc-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold text-zinc-800 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newReqAnon}
                     onChange={(e) => setNewReqAnon(e.target.checked)}
-                    className="rounded border-zinc-300 text-red-800 focus:ring-red-800"
+                    className="rounded border-zinc-400 text-red-800 focus:ring-red-800"
                   />
                   Anonym veröffentlichen
                 </label>
@@ -1370,8 +1313,8 @@ export function App() {
             </div>
 
             <div className="lg:col-span-2 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold text-zinc-900">Aktuelle Gebetsanliegen</h1>
+              <div className="rounded-2xl bg-white border border-zinc-300 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-extrabold text-zinc-950">Aktuelle Gebetsanliegen</h1>
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     'Alle',
@@ -1383,10 +1326,10 @@ export function App() {
                     <button
                       key={cat}
                       onClick={() => setRequestFilter(cat)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         requestFilter === cat
                           ? 'bg-red-800 text-white'
-                          : 'bg-white/95 text-zinc-700 hover:bg-zinc-100 border border-zinc-200'
+                          : 'bg-white text-zinc-800 hover:bg-zinc-100 border border-zinc-300'
                       }`}
                     >
                       {cat}
@@ -1396,7 +1339,7 @@ export function App() {
               </div>
 
               {filteredRequests.length === 0 ? (
-                <div className="rounded-2xl bg-white/95 border border-zinc-200 p-8 text-center text-zinc-500 text-sm">
+                <div className="rounded-2xl bg-white border border-zinc-300 p-8 text-center text-zinc-700 text-sm font-semibold shadow-sm">
                   Noch keine Gebetsanliegen in dieser Kategorie. Teile gerne das erste Anliegen!
                 </div>
               ) : (
@@ -1407,32 +1350,32 @@ export function App() {
                     return (
                       <div
                         key={req.id}
-                        className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-6 space-y-4"
+                        className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
+                          <span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-300 text-red-800 text-xs font-bold">
                             {req.category}
                           </span>
-                          <span className="text-xs text-zinc-500">
+                          <span className="text-xs text-zinc-600 font-semibold">
                             Von {req.author} · {req.date}
                           </span>
                         </div>
 
                         <div>
-                          <h3 className="text-lg font-bold text-zinc-900">{req.title}</h3>
-                          <p className="text-sm text-zinc-600 mt-1.5 leading-relaxed">
+                          <h3 className="text-lg font-bold text-zinc-950">{req.title}</h3>
+                          <p className="text-sm text-zinc-700 mt-1.5 leading-relaxed">
                             {req.description}
                           </p>
                         </div>
 
                         <div className="pt-3 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
-                          <div className="text-xs text-zinc-600">
-                            <span className="text-red-800 font-bold">
+                          <div className="text-xs text-zinc-700 font-semibold">
+                            <span className="text-red-800 font-extrabold">
                               {req.supporters.length}
                             </span>{' '}
                             Beter stehen mit ein
                             {req.supporters.length > 0 && (
-                              <span className="text-zinc-500">
+                              <span className="text-zinc-600">
                                 {' '}
                                 ({req.supporters
                                   .slice(0, 3)
@@ -1447,7 +1390,7 @@ export function App() {
                             onClick={() => handleTogglePrayForRequest(req)}
                             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
                               isSupporting
-                                ? 'bg-red-50 text-red-900 border border-red-300'
+                                ? 'bg-red-50 text-red-900 border border-red-400'
                                 : 'bg-red-800 hover:bg-red-900 text-white'
                             }`}
                           >
@@ -1471,54 +1414,54 @@ export function App() {
         {/* TAB 4: DONATIONS (currently hidden in nav, kept ready for future setup) */}
         {activeTab === 'donate' && (
           <div className="max-w-4xl mx-auto space-y-8">
-            <div className="text-center space-y-3">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
+            <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 text-center space-y-3">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-300 text-red-800 text-xs font-bold">
                 <HandHeart className="w-4 h-4" />
                 Reichweite für das Evangelium
               </span>
-              <h1 className="text-3xl font-extrabold text-zinc-900">
+              <h1 className="text-3xl font-extrabold text-zinc-950">
                 Unterstütze Prayer Revival in Österreich
               </h1>
-              <p className="text-zinc-600 max-w-2xl mx-auto text-sm sm:text-base">
+              <p className="text-zinc-700 max-w-2xl mx-auto text-sm sm:text-base">
                 Deine Spende hilft uns, noch mehr Christen in ganz Österreich zu erreichen,
                 christliche Online-Kampagnen zu schalten und Gebetsmaterialien kostenlos
                 bereitzustellen.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white/95 border border-zinc-200 p-6 space-y-3 shadow-sm">
+            <div className="rounded-2xl bg-white border border-zinc-300 p-6 space-y-3 shadow-md">
               <div className="flex justify-between text-sm font-bold">
-                <span className="text-zinc-900">Aktuelles Monatsziel: Österreichweite Reichweite</span>
+                <span className="text-zinc-950">Aktuelles Monatsziel: Österreichweite Reichweite</span>
                 <span className="text-red-800">680 € / 1.000 €</span>
               </div>
-              <div className="w-full h-3.5 bg-zinc-200 rounded-full overflow-hidden">
+              <div className="w-full h-3.5 bg-zinc-200 rounded-full overflow-hidden border border-zinc-300">
                 <div className="h-full bg-red-800 w-[68%]" />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 text-xs text-zinc-600">
-                <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 text-xs text-zinc-700">
+                <div className="p-3 rounded-xl bg-white border border-zinc-300">
                   <strong className="text-red-800 block text-sm mb-1">60 % Werbung</strong>
                   Social-Media- & Suchmaschinen-Kampagnen in allen 9 Bundesländern.
                 </div>
-                <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+                <div className="p-3 rounded-xl bg-white border border-zinc-300">
                   <strong className="text-red-800 block text-sm mb-1">25 % Plattform</strong>
                   Hosting, Datenbank, Gebetserinnerungen & Weiterentwicklung der Webseite.
                 </div>
-                <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+                <div className="p-3 rounded-xl bg-white border border-zinc-300">
                   <strong className="text-red-800 block text-sm mb-1">15 % Ressourcen</strong>
                   Kostenlose Gebetsleitfäden & Evangelisations-Material für Gemeinden.
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/95 border border-zinc-200 p-6 sm:p-8 space-y-6 shadow-sm">
+            <div className="rounded-2xl bg-white border border-zinc-300 p-6 sm:p-8 space-y-6 shadow-md">
               <div className="flex justify-center">
-                <div className="inline-flex rounded-xl bg-zinc-100 p-1 border border-zinc-200">
+                <div className="inline-flex rounded-xl bg-white p-1 border border-zinc-300">
                   <button
                     onClick={() => setDonationType('monthly')}
                     className={`px-5 py-2 rounded-lg text-sm font-bold transition ${
                       donationType === 'monthly'
                         ? 'bg-red-800 text-white'
-                        : 'text-zinc-700 hover:text-zinc-950'
+                        : 'text-zinc-800 hover:bg-zinc-100'
                     }`}
                   >
                     Monatlicher Partner
@@ -1528,7 +1471,7 @@ export function App() {
                     className={`px-5 py-2 rounded-lg text-sm font-bold transition ${
                       donationType === 'once'
                         ? 'bg-red-800 text-white'
-                        : 'text-zinc-700 hover:text-zinc-950'
+                        : 'text-zinc-800 hover:bg-zinc-100'
                     }`}
                   >
                     Einmalige Spende
@@ -1547,8 +1490,8 @@ export function App() {
                     }}
                     className={`py-4 rounded-xl border font-extrabold text-lg transition ${
                       donationAmount === amt && !customAmount
-                        ? 'bg-red-800 text-white border-red-900'
-                        : 'bg-zinc-50 text-zinc-900 border-zinc-200 hover:border-red-400'
+                        ? 'bg-red-800 text-white border-red-950'
+                        : 'bg-white text-zinc-950 border-zinc-300 hover:border-red-600'
                     }`}
                   >
                     {amt} €
@@ -1557,7 +1500,7 @@ export function App() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-600 mb-1.5">
+                <label className="block text-xs font-bold text-zinc-800 mb-1.5">
                   Oder eigener Betrag (€)
                 </label>
                 <input
@@ -1569,18 +1512,18 @@ export function App() {
                     setDonationSubmitted(false);
                   }}
                   placeholder="z.B. 35"
-                  className="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-300 text-zinc-900 text-sm focus:outline-none focus:border-red-800"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-zinc-300 text-zinc-950 text-sm focus:outline-none focus:border-red-800"
                 />
               </div>
 
               {donationSubmitted ? (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm text-center space-y-1">
+                <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-950 text-sm text-center space-y-1">
                   <p className="font-bold">
                     Vielen Dank für deine Unterstützung über{' '}
                     {customAmount ? `${customAmount} €` : `${donationAmount} €`} (
                     {donationType === 'monthly' ? 'monatlich' : 'einmalig'})!
                   </p>
-                  <p className="text-xs text-red-800/80">
+                  <p className="text-xs text-red-900">
                     Hinweis: Hier wird im nächsten Schritt dein Spenden-Link hinterlegt.
                   </p>
                 </div>
@@ -1601,15 +1544,15 @@ export function App() {
         {activeTab === 'profile' && (
           <div className="max-w-5xl mx-auto">
             {!userProfile ? (
-              <div className="max-w-md mx-auto rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-8 space-y-6">
+              <div className="max-w-md mx-auto rounded-2xl bg-white border border-zinc-300 shadow-lg p-8 space-y-6">
                 <div className="text-center space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-300 text-red-800 flex items-center justify-center mx-auto">
                     <LogIn className="w-6 h-6" />
                   </div>
-                  <h1 className="text-2xl font-bold text-zinc-900">
+                  <h1 className="text-2xl font-extrabold text-zinc-950">
                     {authMode === 'login' ? 'Member Login' : 'Konto erstellen'}
                   </h1>
-                  <p className="text-xs text-zinc-600">
+                  <p className="text-xs text-zinc-700">
                     Verfolge deine Gebetsstunden, verwalte deine Gebetszeiten und stehe für
                     Anliegen ein.
                   </p>
@@ -1619,7 +1562,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
-                  className="w-full py-3 px-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 text-zinc-900 border border-zinc-300 font-bold text-sm flex items-center justify-center gap-3 transition"
+                  className="w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-300 font-bold text-sm flex items-center justify-center gap-3 transition"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
                     <path
@@ -1643,17 +1586,19 @@ export function App() {
                 </button>
 
                 <div className="relative flex items-center justify-center">
-                  <div className="border-t border-zinc-200 w-full" />
-                  <span className="bg-white px-3 text-xs text-zinc-400">oder per E-Mail</span>
-                  <div className="border-t border-zinc-200 w-full" />
+                  <div className="border-t border-zinc-300 w-full" />
+                  <span className="bg-white px-3 text-xs font-semibold text-zinc-600">
+                    oder per E-Mail
+                  </span>
+                  <div className="border-t border-zinc-300 w-full" />
                 </div>
 
                 {authNotice && (
                   <div
-                    className={`p-3 rounded-xl text-xs border ${
+                    className={`p-3 rounded-xl text-xs font-semibold border ${
                       authNotice.type === 'error'
-                        ? 'bg-red-50 border-red-200 text-red-900'
-                        : 'bg-zinc-100 border-zinc-300 text-zinc-900'
+                        ? 'bg-red-50 border-red-300 text-red-900'
+                        : 'bg-white border-zinc-300 text-zinc-950'
                     }`}
                   >
                     {authNotice.text}
@@ -1664,7 +1609,7 @@ export function App() {
                   {authMode === 'register' && (
                     <>
                       <div>
-                        <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        <label className="block text-xs font-bold text-zinc-800 mb-1">
                           Name
                         </label>
                         <input
@@ -1673,11 +1618,11 @@ export function App() {
                           value={authName}
                           onChange={(e) => setAuthName(e.target.value)}
                           placeholder="Dein Name"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                        <label className="block text-xs font-bold text-zinc-800 mb-1">
                           Stadt / Bundesland
                         </label>
                         <input
@@ -1685,14 +1630,14 @@ export function App() {
                           value={authCity}
                           onChange={(e) => setAuthCity(e.target.value)}
                           placeholder="z.B. Wien, Graz, Linz..."
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
                         />
                       </div>
                     </>
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                    <label className="block text-xs font-bold text-zinc-800 mb-1">
                       E-Mail-Adresse
                     </label>
                     <input
@@ -1701,12 +1646,12 @@ export function App() {
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="name@beispiel.at"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                    <label className="block text-xs font-bold text-zinc-800 mb-1">
                       Passwort
                     </label>
                     <input
@@ -1716,7 +1661,7 @@ export function App() {
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
                       placeholder="Mindestens 6 Zeichen"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
                     />
                   </div>
 
@@ -1734,14 +1679,14 @@ export function App() {
                 </form>
 
                 <div className="pt-2 border-t border-zinc-200">
-                  <p className="text-center text-xs text-zinc-600">
+                  <p className="text-center text-xs text-zinc-700">
                     {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits registriert?'}{' '}
                     <button
                       onClick={() => {
                         setAuthMode(authMode === 'login' ? 'register' : 'login');
                         setAuthNotice(null);
                       }}
-                      className="text-red-800 font-semibold hover:underline"
+                      className="text-red-800 font-bold hover:underline"
                     >
                       {authMode === 'login' ? 'Jetzt registrieren' : 'Zum Login'}
                     </button>
@@ -1751,14 +1696,14 @@ export function App() {
             ) : (
               <div className="space-y-8">
                 {/* Profile Header */}
-                <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-red-800 text-white font-extrabold text-xl flex items-center justify-center">
                       {userProfile.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <h1 className="text-xl font-bold text-zinc-900">{userProfile.name}</h1>
-                      <p className="text-xs text-zinc-500">
+                      <h1 className="text-xl font-bold text-zinc-950">{userProfile.name}</h1>
+                      <p className="text-xs text-zinc-600">
                         {userProfile.city} · {userProfile.email}
                       </p>
                     </div>
@@ -1766,7 +1711,7 @@ export function App() {
 
                   <button
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-xs font-bold"
                   >
                     <LogOut className="w-4 h-4" />
                     Abmelden
@@ -1775,55 +1720,55 @@ export function App() {
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
+                  <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5">
                     <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
                       <Clock className="w-4 h-4" />
                       Gebetsstunden gesamt
                     </div>
-                    <p className="text-3xl font-extrabold text-zinc-900 mt-2">{totalUserHours}</p>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="text-3xl font-extrabold text-zinc-950 mt-2">{totalUserHours}</p>
+                    <p className="text-xs text-zinc-600 mt-1">
                       {userSlotsList.length} in der Gebetskette · {userTimerSessions} via Timer
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
+                  <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5">
                     <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
                       <Heart className="w-4 h-4" />
                       Mitgetragene Anliegen
                     </div>
-                    <p className="text-3xl font-extrabold text-zinc-900 mt-2">
+                    <p className="text-3xl font-extrabold text-zinc-950 mt-2">
                       {userSupportedRequests.length}
                     </p>
-                    <p className="text-xs text-zinc-500 mt-1">Aktive Fürbitte-Zusagen</p>
+                    <p className="text-xs text-zinc-600 mt-1">Aktive Fürbitte-Zusagen</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
-                    <div className="flex items-center gap-2 text-zinc-700 text-xs font-bold uppercase">
+                  <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5">
+                    <div className="flex items-center gap-2 text-zinc-800 text-xs font-bold uppercase">
                       <Award className="w-4 h-4 text-red-800" />
                       Gebets-Status
                     </div>
-                    <p className="text-xl font-extrabold text-zinc-900 mt-2">
+                    <p className="text-xl font-extrabold text-zinc-950 mt-2">
                       {totalUserHours >= 5 ? 'Treuer Wächter' : 'Aktiver Beter'}
                     </p>
-                    <p className="text-xs text-zinc-500 mt-1">Für Erweckung in Österreich</p>
+                    <p className="text-xs text-zinc-600 mt-1">Für Erweckung in Österreich</p>
                   </div>
                 </div>
 
                 {/* Personal Slots & Supported Requests */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-4">
+                  <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-zinc-900">Meine eingetragenen Gebetsstunden</h2>
+                      <h2 className="font-bold text-zinc-950">Meine eingetragenen Gebetsstunden</h2>
                       <button
                         onClick={() => setActiveTab('chain')}
-                        className="text-xs text-red-800 font-semibold hover:underline"
+                        className="text-xs text-red-800 font-bold hover:underline"
                       >
                         + Weitere Stunde wählen
                       </button>
                     </div>
 
                     {userSlotsList.length === 0 ? (
-                      <p className="text-sm text-zinc-500">
+                      <p className="text-sm text-zinc-600">
                         Du hast diese Woche noch keine Gebetsstunde eingetragen.
                       </p>
                     ) : (
@@ -1831,20 +1776,20 @@ export function App() {
                         {userSlotsList.map((s) => (
                           <div
                             key={s.key}
-                            className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between text-sm"
+                            className="p-3 rounded-xl bg-white border border-zinc-300 flex items-center justify-between text-sm"
                           >
                             <div>
-                              <span className="font-bold text-zinc-900">
+                              <span className="font-bold text-zinc-950">
                                 {s.dayName}, {s.formattedDate}
                               </span>
-                              <span className="text-red-800 font-mono font-semibold ml-2">
+                              <span className="text-red-800 font-mono font-bold ml-2">
                                 {String(s.hour).padStart(2, '0')}:00 –{' '}
                                 {String((s.hour + 1) % 24).padStart(2, '0')}:00
                               </span>
                             </div>
                             <button
                               onClick={() => handleToggleSlot(s.iso, s.hour)}
-                              className="text-xs text-red-800 font-medium hover:underline"
+                              className="text-xs text-red-800 font-bold hover:underline"
                             >
                               Entfernen
                             </button>
@@ -1854,19 +1799,19 @@ export function App() {
                     )}
                   </div>
 
-                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-4">
+                  <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-zinc-900">Anliegen, für die ich bete</h2>
+                      <h2 className="font-bold text-zinc-950">Anliegen, für die ich bete</h2>
                       <button
                         onClick={() => setActiveTab('requests')}
-                        className="text-xs text-red-800 font-semibold hover:underline"
+                        className="text-xs text-red-800 font-bold hover:underline"
                       >
                         Alle ansehen
                       </button>
                     </div>
 
                     {userSupportedRequests.length === 0 ? (
-                      <p className="text-sm text-zinc-500">
+                      <p className="text-sm text-zinc-600">
                         Du hast dich noch bei keinem Gebetsanliegen eingetragen.
                       </p>
                     ) : (
@@ -1874,12 +1819,10 @@ export function App() {
                         {userSupportedRequests.map((r) => (
                           <div
                             key={r.id}
-                            className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1"
+                            className="p-3 rounded-xl bg-white border border-zinc-300 space-y-1"
                           >
-                            <div className="text-xs text-red-800 font-semibold">
-                              {r.category}
-                            </div>
-                            <div className="text-sm font-bold text-zinc-900">{r.title}</div>
+                            <div className="text-xs text-red-800 font-bold">{r.category}</div>
+                            <div className="text-sm font-bold text-zinc-950">{r.title}</div>
                           </div>
                         ))}
                       </div>
@@ -1888,20 +1831,20 @@ export function App() {
                 </div>
 
                 {/* 60-Minute Prayer Focus Timer & Guide */}
-                <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-6">
+                <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
                         <BookOpen className="w-4 h-4" />
                         Gebets-Fokus-Timer & Leitfaden (60 Minuten)
                       </div>
-                      <h2 className="text-xl font-bold text-zinc-900 mt-1">
+                      <h2 className="text-xl font-bold text-zinc-950 mt-1">
                         Deine Gebetsstunde gestalten
                       </h2>
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-3xl font-extrabold text-red-800 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-300">
+                      <span className="font-mono text-3xl font-extrabold text-red-800 bg-white px-4 py-2 rounded-xl border border-zinc-300">
                         {formatTimer(secondsLeft)}
                       </span>
                       <button
@@ -1920,7 +1863,7 @@ export function App() {
                           setTimerRunning(false);
                           setSecondsLeft(3600);
                         }}
-                        className="p-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 transition"
+                        className="p-3 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 transition"
                         title="Zurücksetzen"
                       >
                         <RotateCcw className="w-5 h-5" />
@@ -1932,11 +1875,11 @@ export function App() {
                     {PRAYER_GUIDE.map((step) => (
                       <div
                         key={step.title}
-                        className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2"
+                        className="p-4 rounded-xl bg-white border border-zinc-300 space-y-2"
                       >
                         <h3 className="font-bold text-sm text-red-900">{step.title}</h3>
-                        <p className="text-xs italic text-zinc-500">{step.verse}</p>
-                        <ul className="list-disc list-inside text-xs text-zinc-700 space-y-1 pt-1">
+                        <p className="text-xs italic text-zinc-600">{step.verse}</p>
+                        <ul className="list-disc list-inside text-xs text-zinc-800 space-y-1 pt-1">
                           {step.points.map((pt) => (
                             <li key={pt}>{pt}</li>
                           ))}
@@ -1953,30 +1896,30 @@ export function App() {
 
       {/* Guest Modal for Quick Slot Sign-up */}
       {guestModalSlot && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleConfirmGuestSlot}
-            className="max-w-md w-full rounded-2xl bg-white border border-zinc-200 p-6 space-y-4 shadow-2xl"
+            className="max-w-md w-full rounded-2xl bg-white border border-zinc-300 p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-zinc-900">Gebetsstunde eintragen</h3>
+              <h3 className="text-lg font-bold text-zinc-950">Gebetsstunde eintragen</h3>
               <button
                 type="button"
                 onClick={() => setGuestModalSlot(null)}
-                className="text-zinc-500 hover:text-zinc-900"
+                className="text-zinc-600 hover:text-zinc-950"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-zinc-600">
-              Datum: <strong className="text-zinc-900">{guestModalSlot.dayIso}</strong> · Uhrzeit:{' '}
-              <strong className="text-zinc-900">
+            <p className="text-xs text-zinc-700">
+              Datum: <strong className="text-zinc-950">{guestModalSlot.dayIso}</strong> · Uhrzeit:{' '}
+              <strong className="text-zinc-950">
                 {String(guestModalSlot.hour).padStart(2, '0')}:00 –{' '}
                 {String((guestModalSlot.hour + 1) % 24).padStart(2, '0')}:00 Uhr
               </strong>
             </p>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-bold text-zinc-800 mb-1">
                 Dein Name (oder Vorname + Initial)
               </label>
               <input
@@ -1985,11 +1928,11 @@ export function App() {
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="z.B. Andreas S."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-bold text-zinc-800 mb-1">
                 Stadt / Bundesland
               </label>
               <input
@@ -1997,14 +1940,14 @@ export function App() {
                 value={guestCity}
                 onChange={(e) => setGuestCity(e.target.value)}
                 placeholder="z.B. Wien"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm text-zinc-950"
               />
             </div>
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setGuestModalSlot(null)}
-                className="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-sm font-bold"
               >
                 Abbrechen
               </button>
@@ -2021,14 +1964,14 @@ export function App() {
       )}
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-zinc-200/90 bg-white/95 backdrop-blur-sm py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-600">
+      <footer className="relative z-10 border-t border-zinc-300 bg-white py-6 mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-700">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
             <ShieldCheck className="w-4 h-4 text-red-800 shrink-0" />
-            <span className="font-medium text-zinc-800">
+            <span className="font-bold text-zinc-900">
               Prayer Revival Österreich · Gemeinsam im Gebet für Erweckung
             </span>
-            <span className="text-zinc-700">
+            <span className="text-zinc-800">
               <CrossEqualsHeart className="h-5 w-auto inline-block align-middle" />
             </span>
           </div>
@@ -2036,18 +1979,18 @@ export function App() {
             <button
               type="button"
               onClick={() => setLegalModal('imprint')}
-              className="hover:text-red-800 transition-colors underline underline-offset-4"
+              className="hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Impressum
             </button>
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
-              className="hover:text-red-800 transition-colors underline underline-offset-4"
+              className="hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Datenschutzerklärung
             </button>
-            <span className="text-zinc-500">prayer-revival.at</span>
+            <span className="text-zinc-600 font-semibold">prayer-revival.at</span>
           </div>
         </div>
       </footer>
@@ -2059,7 +2002,7 @@ export function App() {
           onClick={() => setLegalModal(null)}
         >
           <div
-            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-zinc-200 p-6 sm:p-8 text-zinc-800 shadow-2xl"
+            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-zinc-300 p-6 sm:p-8 text-zinc-800 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-zinc-200 pb-4 mb-5">
@@ -2071,16 +2014,16 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="rounded-lg px-3 py-1.5 text-sm font-medium bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:text-zinc-950 transition-colors"
+                className="rounded-lg px-3 py-1.5 text-sm font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
               >
                 Schließen ✕
               </button>
             </div>
 
             {legalModal === 'imprint' ? (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-700">
+              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     Medieninhaber, Herausgeber &amp; Verantwortlicher
                   </h3>
                   <p>
@@ -2095,12 +2038,12 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">Kontakt</h3>
+                  <h3 className="font-semibold text-zinc-950 mb-1">Kontakt</h3>
                   <p>
                     E-Mail:{' '}
                     <a
                       href="mailto:andreastoaca@gmail.com"
-                      className="text-red-800 font-medium hover:underline"
+                      className="text-red-800 font-bold hover:underline"
                     >
                       andreastoaca@gmail.com
                     </a>
@@ -2110,7 +2053,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
                   </h3>
                   <p>
@@ -2122,7 +2065,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">Haftung für Inhalte</h3>
+                  <h3 className="font-semibold text-zinc-950 mb-1">Haftung für Inhalte</h3>
                   <p>
                     Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
                     Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
@@ -2132,9 +2075,9 @@ export function App() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-700">
+              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     1. Verantwortlicher für die Datenverarbeitung
                   </h3>
                   <p>
@@ -2146,7 +2089,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     2. Welche Daten wir verarbeiten
                   </h3>
                   <p>
@@ -2161,7 +2104,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     3. Eingesetzte Dienstleister (Auftragsverarbeiter)
                   </h3>
                   <ul className="list-disc pl-5 space-y-1">
@@ -2181,7 +2124,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-900 mb-1">
+                  <h3 className="font-semibold text-zinc-950 mb-1">
                     4. Speicherdauer &amp; Ihre Rechte
                   </h3>
                   <p>
@@ -2201,10 +2144,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal('imprint')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   legalModal === 'imprint'
                     ? 'bg-red-800 text-white'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                    : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
                 }`}
               >
                 Impressum
@@ -2212,10 +2155,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal('privacy')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   legalModal === 'privacy'
                     ? 'bg-red-800 text-white'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                    : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
                 }`}
               >
                 Datenschutz
