@@ -25,7 +25,8 @@ import {
   Award,
   Filter,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Compass
 } from 'lucide-react';
 
 const supabaseUrl =
@@ -87,21 +88,18 @@ function CrossEqualsHeart({ className = 'h-6 w-auto' }) {
       className={className}
       aria-label="Kreuz gleich Herz"
     >
-      {/* Kreuz */}
       <path
         d="M18 5V31M9 13H27"
         stroke="currentColor"
         strokeWidth="3.4"
         strokeLinecap="round"
       />
-      {/* Gleichheitszeichen */}
       <path
         d="M46 14.5H62M46 21.5H62"
         stroke="#64748B"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
-      {/* Herz in Blutrot */}
       <path
         d="M96 29.5C96 29.5 80 19.8 80 12.2C80 8.3 83.1 5.5 86.8 5.5C89.5 5.5 92.1 6.9 93.6 9.2L96 12.8L98.4 9.2C99.9 6.9 102.5 5.5 105.2 5.5C108.9 5.5 112 8.3 112 12.2C112 19.8 96 29.5 96 29.5Z"
         fill="#B91C1C"
@@ -110,6 +108,184 @@ function CrossEqualsHeart({ className = 'h-6 w-auto' }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function MeadowSideBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+    >
+      {/* Feines geometrisches Hintergrund-Raster */}
+      <div
+        className="absolute inset-0 opacity-45"
+        style={{
+          backgroundImage:
+            'radial-gradient(#cbd5e1 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.65), rgba(226,232,240,0.45))',
+          backgroundSize: '28px 28px, 100% 100%'
+        }}
+      />
+
+      {/* Linke Wiesen- & Hügel-Komposition in Grau mit blutroten Knospen-Akzenten */}
+      <svg
+        viewBox="0 0 420 900"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="hidden lg:block fixed left-0 bottom-0 h-[92vh] w-auto opacity-85"
+        preserveAspectRatio="xMinYMax meet"
+      >
+        {/* Sanfte Lichtstrahlen von oben */}
+        <path d="M0 0L240 0L90 520L0 420Z" fill="url(#leftLightGrad)" opacity="0.55" />
+        <defs>
+          <linearGradient id="leftLightGrad" x1="60" y1="0" x2="120" y2="520" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFFFFF" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#E2E8F0" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Hinterer Hügel */}
+        <path
+          d="M0 540C95 500 185 520 265 565V900H0V540Z"
+          fill="#E2E8F0"
+        />
+        {/* Mittlerer Wiesenbogen */}
+        <path
+          d="M0 615C110 565 210 605 310 675V900H0V615Z"
+          fill="#CBD5E1"
+          fillOpacity="0.75"
+        />
+        {/* Vorderer Wiesenrand */}
+        <path
+          d="M0 710C95 675 185 715 255 775V900H0V710Z"
+          fill="#94A3B8"
+          fillOpacity="0.28"
+        />
+
+        {/* Feine Grashalme & Halme mit Knospen */}
+        <path
+          d="M42 735C36 675 24 625 14 580M64 745C66 670 76 610 92 555M88 755C98 695 118 650 142 612M118 770C132 720 152 685 176 658M28 765C20 715 10 675 0 645"
+          stroke="#64748B"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeOpacity="0.55"
+        />
+
+        {/* Blutrote Knospe auf grauem Stängel */}
+        <path
+          d="M92 555C84 510 74 475 62 442"
+          stroke="#475569"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <ellipse
+          cx="60"
+          cy="432"
+          rx="9"
+          ry="15"
+          transform="rotate(-18 60 432)"
+          fill="#B91C1C"
+        />
+        <path
+          d="M52 442C55 433 63 431 68 438"
+          stroke="#475569"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+
+        {/* Zweite kleine blutrote Knospe */}
+        <path
+          d="M142 612C148 578 158 552 170 528"
+          stroke="#64748B"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <ellipse
+          cx="172"
+          cy="520"
+          rx="7"
+          ry="12"
+          transform="rotate(14 172 520)"
+          fill="#991B1B"
+        />
+      </svg>
+
+      {/* Rechte Wiesen- & Hügel-Komposition spiegelbildlich */}
+      <svg
+        viewBox="0 0 420 900"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="hidden lg:block fixed right-0 bottom-0 h-[92vh] w-auto opacity-85"
+        preserveAspectRatio="xMaxYMax meet"
+      >
+        <path d="M420 0L180 0L330 520L420 420Z" fill="url(#rightLightGrad)" opacity="0.55" />
+        <defs>
+          <linearGradient id="rightLightGrad" x1="360" y1="0" x2="300" y2="520" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFFFFF" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#E2E8F0" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M420 550C325 510 235 530 155 575V900H420V550Z"
+          fill="#E2E8F0"
+        />
+        <path
+          d="M420 625C310 575 210 615 110 685V900H420V625Z"
+          fill="#CBD5E1"
+          fillOpacity="0.75"
+        />
+        <path
+          d="M420 715C325 680 235 720 165 780V900H420V715Z"
+          fill="#94A3B8"
+          fillOpacity="0.28"
+        />
+
+        <path
+          d="M378 735C384 675 396 625 406 580M356 745C354 670 344 610 328 555M332 755C322 695 302 650 278 612M302 770C288 720 268 685 244 658M392 765C400 715 410 675 420 645"
+          stroke="#64748B"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeOpacity="0.55"
+        />
+
+        <path
+          d="M328 555C336 510 346 475 358 442"
+          stroke="#475569"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <ellipse
+          cx="360"
+          cy="432"
+          rx="9"
+          ry="15"
+          transform="rotate(18 360 432)"
+          fill="#B91C1C"
+        />
+        <path
+          d="M368 442C365 433 357 431 352 438"
+          stroke="#475569"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+
+        <path
+          d="M278 612C272 578 262 552 250 528"
+          stroke="#64748B"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <ellipse
+          cx="248"
+          cy="520"
+          rx="7"
+          ry="12"
+          transform="rotate(-14 248 520)"
+          fill="#991B1B"
+        />
+      </svg>
+    </div>
   );
 }
 
@@ -655,9 +831,11 @@ export function App() {
       : requests.filter((r) => r.category === requestFilter);
 
   return (
-    <div className="min-h-screen bg-stone-100 text-zinc-900 flex flex-col font-sans selection:bg-red-800 selection:text-white">
+    <div className="relative min-h-screen bg-slate-100 text-zinc-900 flex flex-col font-sans selection:bg-red-800 selection:text-white">
+      <MeadowSideBackdrop />
+
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200 shadow-sm">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200/90 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <button
             onClick={() => setActiveTab('vision')}
@@ -753,11 +931,13 @@ export function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* TAB 1: VISION & START */}
         {activeTab === 'vision' && (
           <div className="space-y-10">
-            <section className="relative overflow-hidden rounded-3xl bg-white border border-zinc-200 shadow-sm p-8 sm:p-12">
+            <section className="relative overflow-hidden rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-md p-8 sm:p-12">
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-950 via-red-700 to-red-900" />
+
               <div className="max-w-3xl space-y-6 relative z-10">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-800 text-xs font-bold uppercase tracking-wider">
@@ -788,27 +968,34 @@ export function App() {
                   hören und ihr Land heilen.“ — 2. Chronik 7,14 (sinngemäß)
                 </blockquote>
 
-                <div className="flex flex-wrap gap-4 pt-2">
-                  <button
-                    onClick={() => setActiveTab('chain')}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold transition shadow-md shadow-red-900/20"
-                  >
-                    Jetzt Gebetsstunde eintragen
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('requests')}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-semibold border border-zinc-300 transition"
-                  >
-                    Gebetsanliegen ansehen
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  <div className="flex flex-wrap gap-4">
+                    <button
+                      onClick={() => setActiveTab('chain')}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold transition shadow-md shadow-red-900/20"
+                    >
+                      Jetzt Gebetsstunde eintragen
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('requests')}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-semibold border border-zinc-300 transition"
+                    >
+                      Gebetsanliegen ansehen
+                    </button>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-600 bg-zinc-100/90 border border-zinc-200 px-3.5 py-2 rounded-xl">
+                    <Compass className="w-4 h-4 text-red-800 shrink-0" />
+                    <span>Fokus heute: Mut zum Zeugnis &amp; Einheit in allen Bundesländern</span>
+                  </div>
                 </div>
               </div>
             </section>
 
             {/* Live Week Progress & Current Prayer */}
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 flex flex-col justify-between space-y-4">
+              <div className="lg:col-span-2 rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 flex flex-col justify-between space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-bold text-zinc-900">
@@ -838,7 +1025,7 @@ export function App() {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white border border-red-200 shadow-sm p-6 flex flex-col justify-between">
+              <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-red-200 shadow-sm p-6 flex flex-col justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase tracking-wider">
                     <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
@@ -870,7 +1057,7 @@ export function App() {
             <section className="space-y-4">
               <h2 className="text-2xl font-bold text-zinc-900">Unsere Vision für Österreich</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-3">
+                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
                     <Clock className="w-6 h-6" />
                   </div>
@@ -882,7 +1069,7 @@ export function App() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-3">
+                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
                     <Users className="w-6 h-6" />
                   </div>
@@ -893,7 +1080,7 @@ export function App() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-3">
+                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200/90 shadow-sm p-6 space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-100 text-red-800 flex items-center justify-center">
                     <Globe className="w-6 h-6" />
                   </div>
@@ -984,7 +1171,7 @@ export function App() {
                             className={`p-3 rounded-xl border text-left transition ${
                               isSelected
                                 ? 'bg-red-800 text-white border-red-900 shadow-md shadow-red-900/20'
-                                : 'bg-white text-zinc-800 border-zinc-200 hover:border-red-300'
+                                : 'bg-white/95 text-zinc-800 border-zinc-200 hover:border-red-300'
                             }`}
                           >
                             <div className="flex items-center justify-between">
@@ -1040,8 +1227,8 @@ export function App() {
                               isMine
                                 ? 'bg-red-50 border-red-700 shadow-sm'
                                 : entry
-                                ? 'bg-white border-zinc-300'
-                                : 'bg-white border-zinc-200 hover:border-red-400'
+                                ? 'bg-white/95 border-zinc-300'
+                                : 'bg-white/95 border-zinc-200 hover:border-red-400'
                             }`}
                           >
                             <div>
@@ -1108,7 +1295,7 @@ export function App() {
 
                 {/* 7-DAY MATRIX VIEW */}
                 {chainViewMode === 'matrix' && (
-                  <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white shadow-sm">
+                  <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white/95 shadow-sm">
                     <table className="w-full text-left border-collapse min-w-[820px]">
                       <thead>
                         <tr className="border-b border-zinc-200 bg-zinc-50">
@@ -1196,7 +1383,7 @@ export function App() {
             <div className="lg:col-span-1">
               <form
                 onSubmit={handleAddRequest}
-                className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-4 sticky top-24"
+                className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-6 space-y-4 sticky top-24"
               >
                 <div className="flex items-center gap-2 text-red-800 font-bold">
                   <Plus className="w-5 h-5" />
@@ -1286,7 +1473,7 @@ export function App() {
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                         requestFilter === cat
                           ? 'bg-red-800 text-white'
-                          : 'bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200'
+                          : 'bg-white/95 text-zinc-700 hover:bg-zinc-100 border border-zinc-200'
                       }`}
                     >
                       {cat}
@@ -1296,7 +1483,7 @@ export function App() {
               </div>
 
               {filteredRequests.length === 0 ? (
-                <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-zinc-500 text-sm">
+                <div className="rounded-2xl bg-white/95 border border-zinc-200 p-8 text-center text-zinc-500 text-sm">
                   Noch keine Gebetsanliegen in dieser Kategorie. Teile gerne das erste Anliegen!
                 </div>
               ) : (
@@ -1307,7 +1494,7 @@ export function App() {
                     return (
                       <div
                         key={req.id}
-                        className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-4"
+                        className="rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-6 space-y-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
@@ -1386,7 +1573,7 @@ export function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-zinc-200 p-6 space-y-3 shadow-sm">
+            <div className="rounded-2xl bg-white/95 border border-zinc-200 p-6 space-y-3 shadow-sm">
               <div className="flex justify-between text-sm font-bold">
                 <span className="text-zinc-900">Aktuelles Monatsziel: Österreichweite Reichweite</span>
                 <span className="text-red-800">680 € / 1.000 €</span>
@@ -1410,7 +1597,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white border border-zinc-200 p-6 sm:p-8 space-y-6 shadow-sm">
+            <div className="rounded-2xl bg-white/95 border border-zinc-200 p-6 sm:p-8 space-y-6 shadow-sm">
               <div className="flex justify-center">
                 <div className="inline-flex rounded-xl bg-zinc-100 p-1 border border-zinc-200">
                   <button
@@ -1501,7 +1688,7 @@ export function App() {
         {activeTab === 'profile' && (
           <div className="max-w-5xl mx-auto">
             {!userProfile ? (
-              <div className="max-w-md mx-auto rounded-2xl bg-white border border-zinc-200 shadow-sm p-8 space-y-6">
+              <div className="max-w-md mx-auto rounded-2xl bg-white/95 backdrop-blur-sm border border-zinc-200 shadow-sm p-8 space-y-6">
                 <div className="text-center space-y-2">
                   <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center mx-auto">
                     <LogIn className="w-6 h-6" />
@@ -1651,7 +1838,7 @@ export function App() {
             ) : (
               <div className="space-y-8">
                 {/* Profile Header */}
-                <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-red-800 text-white font-extrabold text-xl flex items-center justify-center">
                       {userProfile.name.charAt(0).toUpperCase()}
@@ -1675,7 +1862,7 @@ export function App() {
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-5">
+                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
                     <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
                       <Clock className="w-4 h-4" />
                       Gebetsstunden gesamt
@@ -1686,7 +1873,7 @@ export function App() {
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-5">
+                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
                     <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
                       <Heart className="w-4 h-4" />
                       Mitgetragene Anliegen
@@ -1697,7 +1884,7 @@ export function App() {
                     <p className="text-xs text-zinc-500 mt-1">Aktive Fürbitte-Zusagen</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-5">
+                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-5">
                     <div className="flex items-center gap-2 text-zinc-700 text-xs font-bold uppercase">
                       <Award className="w-4 h-4 text-red-800" />
                       Gebets-Status
@@ -1711,7 +1898,7 @@ export function App() {
 
                 {/* Personal Slots & Supported Requests */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-4">
+                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <h2 className="font-bold text-zinc-900">Meine eingetragenen Gebetsstunden</h2>
                       <button
@@ -1754,7 +1941,7 @@ export function App() {
                     )}
                   </div>
 
-                  <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-4">
+                  <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <h2 className="font-bold text-zinc-900">Anliegen, für die ich bete</h2>
                       <button
@@ -1788,7 +1975,7 @@ export function App() {
                 </div>
 
                 {/* 60-Minute Prayer Focus Timer & Guide */}
-                <div className="rounded-2xl bg-white border border-zinc-200 shadow-sm p-6 space-y-6">
+                <div className="rounded-2xl bg-white/95 border border-zinc-200 shadow-sm p-6 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
@@ -1921,7 +2108,7 @@ export function App() {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-zinc-200 bg-white py-6 mt-12">
+      <footer className="relative z-10 border-t border-zinc-200/90 bg-white/95 backdrop-blur-sm py-6 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-600">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
             <ShieldCheck className="w-4 h-4 text-red-800 shrink-0" />
