@@ -161,7 +161,7 @@ const PRAYER_GUIDE = [
     verse: 'Der Herr segne dich und behüte dich und lasse sein Angesicht über dir leuchten (frei nach 4. Mose 6,24-26)',
     points: [
       'Sprich Frieden, Wahrheit und geistliches Leben über dein Bundesland aus.',
-      'Segne die Beter, die in der nächsten Stunde übernehmen.'
+      'Segne alle, die in der nächsten Stunde im Gebet übernehmen.'
     ]
   }
 ];
@@ -400,7 +400,7 @@ export function App() {
   const userProfile = useMemo(() => {
     if (!authUser) return null;
     const meta = authUser.user_metadata || {};
-    const fallbackName = authUser.email ? authUser.email.split('@')[0] : 'Beter';
+    const fallbackName = authUser.email ? authUser.email.split('@')[0] : 'Mitglied';
     return {
       id: authUser.id,
       email: authUser.email,
@@ -572,7 +572,7 @@ export function App() {
       ? 'Anonym'
       : userProfile
       ? `${userProfile.name} (${userProfile.city})`
-      : 'Gast-Beter';
+      : 'Gast';
 
     const initialSupporters = userProfile
       ? [{ uid: userProfile.id, name: userProfile.name }]
@@ -1156,7 +1156,7 @@ export function App() {
                                   </div>
                                 ) : (
                                   <p className="text-xs text-zinc-600">
-                                    Noch kein Beter eingetragen.
+                                    Noch niemand eingetragen.
                                   </p>
                                 )}
                               </div>
@@ -1426,19 +1426,24 @@ export function App() {
 
                         <div className="pt-3 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
                           <div className="text-xs text-zinc-700 font-semibold">
-                            <span className="text-red-800 font-extrabold">
-                              {req.supporters.length}
-                            </span>{' '}
-                            Beter stehen mit ein
-                            {req.supporters.length > 0 && (
-                              <span className="text-zinc-600">
-                                {' '}
-                                ({req.supporters
-                                  .slice(0, 3)
-                                  .map((s) => s.name)
-                                  .join(', ')}
-                                {req.supporters.length > 3 ? ' ...' : ''})
-                              </span>
+                            {req.supporters.length === 0 ? (
+                              <span>Noch niemand mit dabei</span>
+                            ) : (
+                              <>
+                                <span className="text-red-800 font-extrabold">
+                                  {req.supporters.length}{' '}
+                                  {req.supporters.length === 1 ? 'Person betet' : 'Personen beten'}
+                                </span>{' '}
+                                mit
+                                <span className="text-zinc-600">
+                                  {' '}
+                                  ({req.supporters
+                                    .slice(0, 3)
+                                    .map((s) => s.name)
+                                    .join(', ')}
+                                  {req.supporters.length > 3 ? ' ...' : ''})
+                                </span>
+                              </>
                             )}
                           </div>
 
@@ -1811,7 +1816,7 @@ export function App() {
                       Gebets-Status
                     </div>
                     <p className="text-xl font-extrabold text-zinc-950 mt-2">
-                      {totalUserHours >= 5 ? 'Treuer Wächter' : 'Aktiver Beter'}
+                      {totalUserHours >= 5 ? 'Treuer Wächter' : 'Im Gebet verbunden'}
                     </p>
                     <p className="text-xs text-zinc-600 mt-1">Für Erweckung in Österreich</p>
                   </div>
