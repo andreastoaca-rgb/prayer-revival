@@ -177,7 +177,7 @@ export function App() {
   const currentHour = new Date().getHours();
   const todayObj = weekDays.find((d) => d.isToday) || weekDays[0];
 
-  // Google Font "Nunito" automatisch einbinden
+  // Google Font "Nunito" + Zeigefinger-Cursor für alle klickbaren Buttons/Links
   useEffect(() => {
     const linkId = 'google-font-nunito';
     if (!document.getElementById(linkId)) {
@@ -187,6 +187,24 @@ export function App() {
       link.href =
         'https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap';
       document.head.appendChild(link);
+    }
+
+    const styleId = 'pointer-cursor-override';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = `
+        button:not(:disabled),
+        [role="button"]:not([aria-disabled="true"]),
+        a[href],
+        label[for] {
+          cursor: pointer;
+        }
+        button:disabled {
+          cursor: not-allowed;
+        }
+      `;
+      document.head.appendChild(style);
     }
   }, []);
 
@@ -236,7 +254,7 @@ export function App() {
 
   const showToast = useCallback((type, text) => {
     setFeedbackMsg({ type, text });
-    setTimeout(() => setFeedbackMsg(null), 5000);
+    setTimeout(() => setFeedbackMsg(null), 6500);
   }, []);
 
   const isSlotPast = useCallback(
@@ -273,7 +291,9 @@ export function App() {
           .order('created_at', { ascending: false })
       ]);
 
-      if (!slotsRes.error && slotsRes.data) {
+      if (slotsRes.error) {
+        showToast('error', `Laden der Gebetskette fehlgeschlagen: ${slotsRes.error.message}`);
+      } else if (slotsRes.data) {
         const mapped = {};
         slotsRes.data.forEach((row) => {
           mapped[row.slot_key] = {
@@ -286,7 +306,9 @@ export function App() {
         setSlots(mapped);
       }
 
-      if (!reqRes.error && reqRes.data) {
+      if (reqRes.error) {
+        showToast('error', `Laden der Gebetsanliegen fehlgeschlagen: ${reqRes.error.message}`);
+      } else if (reqRes.data) {
         setRequests(
           reqRes.data.map((r) => ({
             id: r.id,
@@ -295,20 +317,22 @@ export function App() {
             author: r.author,
             description: r.description,
             supporters: Array.isArray(r.supporters) ? r.supporters : [],
-            date: new Date(r.created_at).toLocaleDateString('de-AT', {
-              day: '2-digit',
-              month: '2-digit',
-              year: 'numeric'
-            })
+            date: r.created_at
+              ? new Date(r.created_at).toLocaleDateString('de-AT', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric'
+                })
+              : ''
           }))
         );
       }
-    } catch {
-      // ignore network error silently
+    } catch (err) {
+      showToast('error', `Verbindungsfehler: ${err?.message || 'Netzwerkfehler'}`);
     } finally {
       setLoadingData(false);
     }
-  }, [weekDays]);
+  }, [weekDays, showToast]);
 
   const fetchUserSessions = useCallback(async (userId) => {
     if (!supabase || !userId) {
@@ -471,6 +495,8 @@ export function App() {
           await fetchAllData();
           showToast('success', 'Gebetsstunde wieder freigegeben.');
         }
+      } else {
+        showToast('error', `Diese Stunde ist bereits von ${existing.name} besetzt.`);
       }
       return;
     }
@@ -493,7 +519,7 @@ export function App() {
       setSubmittingSlot(false);
 
       if (error) {
-        showToast('error', `Eintrag fehlgeschlagen: ${error.message}`);
+        showToast('error', `Buchung fehlgeschlagen: ${error.message}`);
         await fetchAllData();
       } else {
         await fetchAllData();
@@ -528,13 +554,13 @@ export function App() {
     setSubmittingSlot(false);
 
     if (error) {
-      showToast('error', `Eintrag fehlgeschlagen: ${error.message}`);
+      showToast('error', `Buchung fehlgeschlagen: ${error.message}`);
     } else {
       showToast('success', 'Danke! Deine Gebetsstunde wurde eingetragen.');
+      setGuestModalSlot(null);
+      setGuestName('');
+      await fetchAllData();
     }
-    setGuestModalSlot(null);
-    setGuestName('');
-    await fetchAllData();
   };
 
   const handleAddRequest = async (e) => {
@@ -562,7 +588,7 @@ export function App() {
     setSubmittingReq(false);
 
     if (error) {
-      showToast('error', 'Gebetsanliegen konnte nicht gespeichert werden.');
+      showToast('error', `Gebetsanliegen fehlgeschlagen: ${error.message}`);
     } else {
       setNewReqTitle('');
       setNewReqDesc('');
@@ -590,7 +616,9 @@ export function App() {
       .update({ supporters: updatedSupporters })
       .eq('id', reqItem.id);
 
-    if (!error) {
+    if (error) {
+      showToast('error', `Aktualisierung fehlgeschlagen: ${error.message}`);
+    } else {
       await fetchAllData();
     }
   };
@@ -634,7 +662,7 @@ export function App() {
       if (error) {
         setAuthNotice({
           type: 'error',
-          text: 'Login fehlgeschlagen. Bitte prüfe E-Mail und Passwort.'
+          text: `Login fehlgeschlagen: ${error.message}`
         });
       } else {
         showToast('success', 'Erfolgreich eingeloggt!');
@@ -653,7 +681,7 @@ export function App() {
     if (error) {
       setAuthNotice({
         type: 'error',
-        text: 'Google Login ist in Supabase noch nicht aktiviert.'
+        text: `Google Login fehlgeschlagen: ${error.message}`
       });
     }
   };
@@ -695,8 +723,9 @@ export function App() {
       <header className="sticky top-0 z-40 bg-white border-b border-zinc-300 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <button
+            type="button"
             onClick={() => setActiveTab('vision')}
-            className="flex items-center gap-3 text-left group"
+            className="cursor-pointer flex items-center gap-3 text-left group"
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-700 to-red-950 flex items-center justify-center shadow-md shadow-red-900/20 group-hover:scale-105 transition-transform">
               <Flame className="w-5 h-5 text-white" />
@@ -718,9 +747,10 @@ export function App() {
               const isActive = activeTab === item.id;
               return (
                 <button
+                  type="button"
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all ${
+                  className={`cursor-pointer flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all ${
                     isActive
                       ? 'bg-red-800 text-white shadow-sm shadow-red-900/25'
                       : 'text-zinc-800 hover:text-zinc-950 hover:bg-zinc-100'
@@ -735,8 +765,9 @@ export function App() {
 
           {/* Mobile Menu Button */}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-zinc-800 hover:bg-zinc-100"
+            className="cursor-pointer md:hidden p-2 rounded-lg text-zinc-800 hover:bg-zinc-100"
             aria-label="Menü öffnen"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -751,12 +782,13 @@ export function App() {
               const isActive = activeTab === item.id;
               return (
                 <button
+                  type="button"
                   key={item.id}
                   onClick={() => {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold ${
+                  className={`cursor-pointer w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold ${
                     isActive
                       ? 'bg-red-800 text-white'
                       : 'text-zinc-800 hover:bg-zinc-100'
@@ -773,7 +805,7 @@ export function App() {
 
       {/* Toast Notification */}
       {feedbackMsg && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+        <div className="fixed bottom-5 right-5 z-50 max-w-md">
           <div
             className={`px-4 py-3 rounded-xl shadow-xl border text-sm font-bold flex items-center gap-2.5 ${
               feedbackMsg.type === 'error'
@@ -828,15 +860,17 @@ export function App() {
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <div className="flex flex-wrap gap-4">
                     <button
+                      type="button"
                       onClick={() => setActiveTab('chain')}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold transition shadow-md shadow-red-900/20"
+                      className="cursor-pointer inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold transition shadow-md shadow-red-900/20"
                     >
                       Jetzt Gebetsstunde eintragen
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => setActiveTab('requests')}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 font-bold border border-zinc-300 transition"
+                      className="cursor-pointer inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 font-bold border border-zinc-300 transition"
                     >
                       Gebetsanliegen ansehen
                     </button>
@@ -902,8 +936,9 @@ export function App() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab('chain')}
-                  className="mt-4 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 font-bold text-sm border border-red-300 transition"
+                  className="cursor-pointer mt-4 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 font-bold text-sm border border-red-300 transition"
                 >
                   Zur 24/7 Gebetskette →
                 </button>
@@ -971,8 +1006,9 @@ export function App() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => setOnlyOpenSlots(!onlyOpenSlots)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold border transition ${
+                  className={`cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold border transition ${
                     onlyOpenSlots
                       ? 'bg-red-50 border-red-700 text-red-900'
                       : 'bg-white border-zinc-300 text-zinc-800 hover:bg-zinc-100'
@@ -984,8 +1020,9 @@ export function App() {
 
                 <div className="inline-flex rounded-xl bg-white p-1 border border-zinc-300">
                   <button
+                    type="button"
                     onClick={() => setChainViewMode('day')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                       chainViewMode === 'day'
                         ? 'bg-red-800 text-white shadow-sm'
                         : 'text-zinc-800 hover:bg-zinc-100'
@@ -994,8 +1031,9 @@ export function App() {
                     Tagesansicht
                   </button>
                   <button
+                    type="button"
                     onClick={() => setChainViewMode('matrix')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                       chainViewMode === 'matrix'
                         ? 'bg-red-800 text-white shadow-sm'
                         : 'text-zinc-800 hover:bg-zinc-100'
@@ -1025,9 +1063,10 @@ export function App() {
                         const isSelected = day.iso === selectedDayIso;
                         return (
                           <button
+                            type="button"
                             key={day.iso}
                             onClick={() => setSelectedDayIso(day.iso)}
-                            className={`p-3 rounded-xl border text-left transition ${
+                            className={`cursor-pointer p-3 rounded-xl border text-left transition ${
                               isSelected
                                 ? 'bg-red-800 text-white border-red-950 shadow-md'
                                 : 'bg-white text-zinc-900 border-zinc-300 hover:border-red-500'
@@ -1126,16 +1165,18 @@ export function App() {
                             <div className="mt-4">
                               {!entry ? (
                                 <button
+                                  type="button"
                                   disabled={submittingSlot}
                                   onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                                  className="w-full py-2 px-3 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-xs transition"
+                                  className="cursor-pointer w-full py-2 px-3 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-xs transition"
                                 >
                                   + Ich bete in dieser Stunde
                                 </button>
                               ) : isMine ? (
                                 <button
+                                  type="button"
                                   onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                                  className="w-full py-2 px-3 rounded-lg bg-white hover:bg-red-50 text-red-800 border border-red-400 font-bold text-xs transition"
+                                  className="cursor-pointer w-full py-2 px-3 rounded-lg bg-white hover:bg-red-50 text-red-800 border border-red-400 font-bold text-xs transition"
                                 >
                                   Austragen
                                 </button>
@@ -1205,6 +1246,7 @@ export function App() {
                                 >
                                   {entry ? (
                                     <button
+                                      type="button"
                                       onClick={() => isMine && handleToggleSlot(day.iso, hour)}
                                       title={
                                         isMine
@@ -1213,8 +1255,8 @@ export function App() {
                                       }
                                       className={`w-full h-9 px-2 rounded-lg text-xs font-bold truncate text-left transition ${
                                         isMine
-                                          ? 'bg-red-800 text-white'
-                                          : 'bg-white text-zinc-950 border border-zinc-300 cursor-default'
+                                          ? 'cursor-pointer bg-red-800 text-white'
+                                          : 'cursor-default bg-white text-zinc-950 border border-zinc-300'
                                       }`}
                                     >
                                       {entry.name}
@@ -1225,8 +1267,9 @@ export function App() {
                                     </div>
                                   ) : (
                                     <button
+                                      type="button"
                                       onClick={() => handleToggleSlot(day.iso, hour)}
-                                      className="w-full h-9 px-2 rounded-lg bg-white border border-dashed border-zinc-400 hover:border-red-800 hover:bg-red-50 text-zinc-700 hover:text-red-800 text-xs font-bold transition"
+                                      className="cursor-pointer w-full h-9 px-2 rounded-lg bg-white border border-dashed border-zinc-400 hover:border-red-800 hover:bg-red-50 text-zinc-700 hover:text-red-800 text-xs font-bold transition"
                                     >
                                       + Frei
                                     </button>
@@ -1304,12 +1347,12 @@ export function App() {
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-semibold text-zinc-800 cursor-pointer">
+                <label className="cursor-pointer flex items-center gap-2 text-xs font-semibold text-zinc-800">
                   <input
                     type="checkbox"
                     checked={newReqAnon}
                     onChange={(e) => setNewReqAnon(e.target.checked)}
-                    className="rounded border-zinc-400 text-red-800 focus:ring-red-800"
+                    className="cursor-pointer rounded border-zinc-400 text-red-800 focus:ring-red-800"
                   />
                   Anonym veröffentlichen
                 </label>
@@ -1317,7 +1360,7 @@ export function App() {
                 <button
                   type="submit"
                   disabled={submittingReq}
-                  className="w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-sm transition shadow-sm"
+                  className="cursor-pointer w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-sm transition shadow-sm"
                 >
                   {submittingReq ? 'Wird gespeichert...' : 'Gebetsanliegen veröffentlichen'}
                 </button>
@@ -1336,9 +1379,10 @@ export function App() {
                     'Heilung & Familie'
                   ].map((cat) => (
                     <button
+                      type="button"
                       key={cat}
                       onClick={() => setRequestFilter(cat)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         requestFilter === cat
                           ? 'bg-red-800 text-white'
                           : 'bg-white text-zinc-800 hover:bg-zinc-100 border border-zinc-300'
@@ -1399,8 +1443,9 @@ export function App() {
                           </div>
 
                           <button
+                            type="button"
                             onClick={() => handleTogglePrayForRequest(req)}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                            className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
                               isSupporting
                                 ? 'bg-red-50 text-red-900 border border-red-400'
                                 : 'bg-red-800 hover:bg-red-900 text-white'
@@ -1469,8 +1514,9 @@ export function App() {
               <div className="flex justify-center">
                 <div className="inline-flex rounded-xl bg-white p-1 border border-zinc-300">
                   <button
+                    type="button"
                     onClick={() => setDonationType('monthly')}
-                    className={`px-5 py-2 rounded-lg text-sm font-bold transition ${
+                    className={`cursor-pointer px-5 py-2 rounded-lg text-sm font-bold transition ${
                       donationType === 'monthly'
                         ? 'bg-red-800 text-white'
                         : 'text-zinc-800 hover:bg-zinc-100'
@@ -1479,8 +1525,9 @@ export function App() {
                     Monatlicher Partner
                   </button>
                   <button
+                    type="button"
                     onClick={() => setDonationType('once')}
-                    className={`px-5 py-2 rounded-lg text-sm font-bold transition ${
+                    className={`cursor-pointer px-5 py-2 rounded-lg text-sm font-bold transition ${
                       donationType === 'once'
                         ? 'bg-red-800 text-white'
                         : 'text-zinc-800 hover:bg-zinc-100'
@@ -1494,13 +1541,14 @@ export function App() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[10, 25, 50, 100].map((amt) => (
                   <button
+                    type="button"
                     key={amt}
                     onClick={() => {
                       setDonationAmount(amt);
                       setCustomAmount('');
                       setDonationSubmitted(false);
                     }}
-                    className={`py-4 rounded-xl border font-extrabold text-lg transition ${
+                    className={`cursor-pointer py-4 rounded-xl border font-extrabold text-lg transition ${
                       donationAmount === amt && !customAmount
                         ? 'bg-red-800 text-white border-red-950'
                         : 'bg-white text-zinc-950 border-zinc-300 hover:border-red-600'
@@ -1541,8 +1589,9 @@ export function App() {
                 </div>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setDonationSubmitted(true)}
-                  className="w-full py-4 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-base transition shadow-md"
+                  className="cursor-pointer w-full py-4 rounded-xl bg-red-800 hover:bg-red-900 text-white font-extrabold text-base transition shadow-md"
                 >
                   Jetzt {customAmount ? `${customAmount} €` : `${donationAmount} €`}{' '}
                   {donationType === 'monthly' ? 'monatlich ' : ''}spenden
@@ -1574,7 +1623,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
-                  className="w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-300 font-bold text-sm flex items-center justify-center gap-3 transition"
+                  className="cursor-pointer w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-300 font-bold text-sm flex items-center justify-center gap-3 transition"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
                     <path
@@ -1680,7 +1729,7 @@ export function App() {
                   <button
                     type="submit"
                     disabled={authLoading}
-                    className="w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-sm transition"
+                    className="cursor-pointer w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-sm transition"
                   >
                     {authLoading
                       ? 'Bitte warten...'
@@ -1694,11 +1743,12 @@ export function App() {
                   <p className="text-center text-xs text-zinc-700">
                     {authMode === 'login' ? 'Noch kein Konto?' : 'Bereits registriert?'}{' '}
                     <button
+                      type="button"
                       onClick={() => {
                         setAuthMode(authMode === 'login' ? 'register' : 'login');
                         setAuthNotice(null);
                       }}
-                      className="text-red-800 font-bold hover:underline"
+                      className="cursor-pointer text-red-800 font-bold hover:underline"
                     >
                       {authMode === 'login' ? 'Jetzt registrieren' : 'Zum Login'}
                     </button>
@@ -1722,8 +1772,9 @@ export function App() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-xs font-bold"
+                    className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-xs font-bold"
                   >
                     <LogOut className="w-4 h-4" />
                     Abmelden
@@ -1772,8 +1823,9 @@ export function App() {
                     <div className="flex items-center justify-between">
                       <h2 className="font-extrabold text-zinc-950">Meine eingetragenen Gebetsstunden</h2>
                       <button
+                        type="button"
                         onClick={() => setActiveTab('chain')}
-                        className="text-xs text-red-800 font-bold hover:underline"
+                        className="cursor-pointer text-xs text-red-800 font-bold hover:underline"
                       >
                         + Weitere Stunde wählen
                       </button>
@@ -1800,8 +1852,9 @@ export function App() {
                               </span>
                             </div>
                             <button
+                              type="button"
                               onClick={() => handleToggleSlot(s.iso, s.hour)}
-                              className="text-xs text-red-800 font-bold hover:underline"
+                              className="cursor-pointer text-xs text-red-800 font-bold hover:underline"
                             >
                               Entfernen
                             </button>
@@ -1815,8 +1868,9 @@ export function App() {
                     <div className="flex items-center justify-between">
                       <h2 className="font-extrabold text-zinc-950">Anliegen, für die ich bete</h2>
                       <button
+                        type="button"
                         onClick={() => setActiveTab('requests')}
-                        className="text-xs text-red-800 font-bold hover:underline"
+                        className="cursor-pointer text-xs text-red-800 font-bold hover:underline"
                       >
                         Alle ansehen
                       </button>
@@ -1860,8 +1914,9 @@ export function App() {
                         {formatTimer(secondsLeft)}
                       </span>
                       <button
+                        type="button"
                         onClick={() => setTimerRunning(!timerRunning)}
-                        className="p-3 rounded-xl bg-red-800 hover:bg-red-900 text-white transition"
+                        className="cursor-pointer p-3 rounded-xl bg-red-800 hover:bg-red-900 text-white transition"
                         title={timerRunning ? 'Pause' : 'Start'}
                       >
                         {timerRunning ? (
@@ -1871,11 +1926,12 @@ export function App() {
                         )}
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setTimerRunning(false);
                           setSecondsLeft(3600);
                         }}
-                        className="p-3 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 transition"
+                        className="cursor-pointer p-3 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 transition"
                         title="Zurücksetzen"
                       >
                         <RotateCcw className="w-5 h-5" />
@@ -1918,7 +1974,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setGuestModalSlot(null)}
-                className="text-zinc-600 hover:text-zinc-950"
+                className="cursor-pointer text-zinc-600 hover:text-zinc-950"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1959,14 +2015,14 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setGuestModalSlot(null)}
-                className="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-sm font-bold"
+                className="cursor-pointer flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-sm font-bold"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
                 disabled={submittingSlot}
-                className="flex-1 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold"
+                className="cursor-pointer flex-1 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold"
               >
                 {submittingSlot ? 'Speichert...' : 'Verbindlich eintragen'}
               </button>
@@ -1991,14 +2047,14 @@ export function App() {
             <button
               type="button"
               onClick={() => setLegalModal('imprint')}
-              className="hover:text-red-800 font-bold transition-colors underline underline-offset-4"
+              className="cursor-pointer hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Impressum
             </button>
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
-              className="hover:text-red-800 font-bold transition-colors underline underline-offset-4"
+              className="cursor-pointer hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Datenschutzerklärung
             </button>
@@ -2026,7 +2082,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="rounded-lg px-3 py-1.5 text-sm font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
+                className="cursor-pointer rounded-lg px-3 py-1.5 text-sm font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
               >
                 Schließen ✕
               </button>
@@ -2156,7 +2212,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal('imprint')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   legalModal === 'imprint'
                     ? 'bg-red-800 text-white'
                     : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
@@ -2167,7 +2223,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setLegalModal('privacy')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   legalModal === 'privacy'
                     ? 'bg-red-800 text-white'
                     : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
