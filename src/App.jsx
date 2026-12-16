@@ -580,7 +580,6 @@ export function App() {
     { id: 'vision', label: 'Start & Vision', icon: Flame },
     { id: 'chain', label: '24/7 Gebetskette', icon: Calendar },
     { id: 'requests', label: 'Gebetsanliegen', icon: Heart },
-    { id: 'donate', label: 'Spenden', icon: HandHeart },
     { id: 'profile', label: userProfile ? 'Mein Profil' : 'Member Login', icon: User }
   ];
 
