@@ -41,8 +41,7 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   }
 });
 
-const SEGOE_PRINT_FONT =
-  '"Segoe Print", "Bradley Hand", "Noteworthy", "Comic Sans MS", cursive, sans-serif';
+const NUNITO_FONT = '"Nunito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 const DAYS_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -177,6 +176,19 @@ export function App() {
   const weekDays = useMemo(() => getCurrentWeekDates(), []);
   const currentHour = new Date().getHours();
   const todayObj = weekDays.find((d) => d.isToday) || weekDays[0];
+
+  // Google Font "Nunito" automatisch einbinden
+  useEffect(() => {
+    const linkId = 'google-font-nunito';
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href =
+        'https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap';
+      document.head.appendChild(link);
+    }
+  }, []);
 
   // Auth user state from Supabase
   const [authUser, setAuthUser] = useState(null);
@@ -674,7 +686,7 @@ export function App() {
 
   return (
     <div
-      style={{ fontFamily: SEGOE_PRINT_FONT }}
+      style={{ fontFamily: NUNITO_FONT }}
       className="relative min-h-screen text-zinc-900 flex flex-col selection:bg-red-800 selection:text-white"
     >
       <RealPhotoBackdrop />
@@ -690,7 +702,7 @@ export function App() {
               <Flame className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-lg tracking-tight text-zinc-950 block leading-none">
+              <span className="font-extrabold text-lg tracking-tight text-zinc-950 block leading-none">
                 Prayer Revival
               </span>
               <span className="text-xs text-red-800 font-bold">
@@ -843,7 +855,7 @@ export function App() {
               <div className="lg:col-span-2 rounded-2xl bg-white border border-zinc-300 shadow-md p-6 flex flex-col justify-between space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold text-zinc-950">
+                    <h2 className="text-lg font-extrabold text-zinc-950">
                       Live-Wochenabdeckung (168 Stunden)
                     </h2>
                     <p className="text-sm text-zinc-600">
@@ -877,7 +889,7 @@ export function App() {
                     Gerade jetzt ({String(currentHour).padStart(2, '0')}:00 –{' '}
                     {String((currentHour + 1) % 24).padStart(2, '0')}:00 Uhr)
                   </div>
-                  <h3 className="text-xl font-bold text-zinc-950">
+                  <h3 className="text-xl font-extrabold text-zinc-950">
                     {currentActivePrayer
                       ? `${currentActivePrayer.name} (${currentActivePrayer.city})`
                       : 'Diese Stunde ist noch frei!'}
@@ -908,7 +920,7 @@ export function App() {
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Clock className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-950">1. 24/7 Gebetsaltar</h3>
+                  <h3 className="text-lg font-extrabold text-zinc-950">1. 24/7 Gebetsaltar</h3>
                   <p className="text-sm text-zinc-700 leading-relaxed">
                     Wie ein ununterbrochenes Feuer auf dem Altar wollen wir sicherstellen, dass zu
                     jeder Tages- und Nachtzeit jemand in Österreich vor Gott steht und für unser
@@ -920,7 +932,7 @@ export function App() {
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Users className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-950">2. Brennende Community</h3>
+                  <h3 className="text-lg font-extrabold text-zinc-950">2. Brennende Community</h3>
                   <p className="text-sm text-zinc-700 leading-relaxed">
                     Wir verbinden Christen aus allen Bundesländern und Gemeinden, die Hunger nach
                     mehr von Gott haben, einander ermutigen und gemeinsam Gebetsanliegen tragen.
@@ -931,7 +943,7 @@ export function App() {
                   <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-center">
                     <Globe className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-950">3. Evangelium verkünden</h3>
+                  <h3 className="text-lg font-extrabold text-zinc-950">3. Evangelium verkünden</h3>
                   <p className="text-sm text-zinc-700 leading-relaxed">
                     Gebet führt zur Tat: Wir rüsten einander aus, Gottes Wort freimütig in unseren
                     Städten, Schulen, Arbeitsplätzen und Familien weiterzugeben und Gottes Wirken
@@ -1362,7 +1374,7 @@ export function App() {
                         </div>
 
                         <div>
-                          <h3 className="text-lg font-bold text-zinc-950">{req.title}</h3>
+                          <h3 className="text-lg font-extrabold text-zinc-950">{req.title}</h3>
                           <p className="text-sm text-zinc-700 mt-1.5 leading-relaxed">
                             {req.description}
                           </p>
@@ -1702,7 +1714,7 @@ export function App() {
                       {userProfile.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <h1 className="text-xl font-bold text-zinc-950">{userProfile.name}</h1>
+                      <h1 className="text-xl font-extrabold text-zinc-950">{userProfile.name}</h1>
                       <p className="text-xs text-zinc-600">
                         {userProfile.city} · {userProfile.email}
                       </p>
@@ -1758,7 +1770,7 @@ export function App() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-zinc-950">Meine eingetragenen Gebetsstunden</h2>
+                      <h2 className="font-extrabold text-zinc-950">Meine eingetragenen Gebetsstunden</h2>
                       <button
                         onClick={() => setActiveTab('chain')}
                         className="text-xs text-red-800 font-bold hover:underline"
@@ -1801,7 +1813,7 @@ export function App() {
 
                   <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-bold text-zinc-950">Anliegen, für die ich bete</h2>
+                      <h2 className="font-extrabold text-zinc-950">Anliegen, für die ich bete</h2>
                       <button
                         onClick={() => setActiveTab('requests')}
                         className="text-xs text-red-800 font-bold hover:underline"
@@ -1838,7 +1850,7 @@ export function App() {
                         <BookOpen className="w-4 h-4" />
                         Gebets-Fokus-Timer & Leitfaden (60 Minuten)
                       </div>
-                      <h2 className="text-xl font-bold text-zinc-950 mt-1">
+                      <h2 className="text-xl font-extrabold text-zinc-950 mt-1">
                         Deine Gebetsstunde gestalten
                       </h2>
                     </div>
@@ -1877,7 +1889,7 @@ export function App() {
                         key={step.title}
                         className="p-4 rounded-xl bg-white border border-zinc-300 space-y-2"
                       >
-                        <h3 className="font-bold text-sm text-red-900">{step.title}</h3>
+                        <h3 className="font-extrabold text-sm text-red-900">{step.title}</h3>
                         <p className="text-xs italic text-zinc-600">{step.verse}</p>
                         <ul className="list-disc list-inside text-xs text-zinc-800 space-y-1 pt-1">
                           {step.points.map((pt) => (
@@ -1902,7 +1914,7 @@ export function App() {
             className="max-w-md w-full rounded-2xl bg-white border border-zinc-300 p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-zinc-950">Gebetsstunde eintragen</h3>
+              <h3 className="text-lg font-extrabold text-zinc-950">Gebetsstunde eintragen</h3>
               <button
                 type="button"
                 onClick={() => setGuestModalSlot(null)}
@@ -2006,7 +2018,7 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-zinc-200 pb-4 mb-5">
-              <h2 className="text-xl sm:text-2xl font-bold text-red-800">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-red-800">
                 {legalModal === 'imprint'
                   ? 'Impressum & Offenlegung'
                   : 'Datenschutzerklärung (DSGVO)'}
@@ -2023,7 +2035,7 @@ export function App() {
             {legalModal === 'imprint' ? (
               <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     Medieninhaber, Herausgeber &amp; Verantwortlicher
                   </h3>
                   <p>
@@ -2038,7 +2050,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">Kontakt</h3>
+                  <h3 className="font-bold text-zinc-950 mb-1">Kontakt</h3>
                   <p>
                     E-Mail:{' '}
                     <a
@@ -2053,7 +2065,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
                   </h3>
                   <p>
@@ -2065,7 +2077,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">Haftung für Inhalte</h3>
+                  <h3 className="font-bold text-zinc-950 mb-1">Haftung für Inhalte</h3>
                   <p>
                     Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
                     Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
@@ -2077,7 +2089,7 @@ export function App() {
             ) : (
               <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     1. Verantwortlicher für die Datenverarbeitung
                   </h3>
                   <p>
@@ -2089,7 +2101,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     2. Welche Daten wir verarbeiten
                   </h3>
                   <p>
@@ -2104,7 +2116,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     3. Eingesetzte Dienstleister (Auftragsverarbeiter)
                   </h3>
                   <ul className="list-disc pl-5 space-y-1">
@@ -2124,7 +2136,7 @@ export function App() {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-zinc-950 mb-1">
+                  <h3 className="font-bold text-zinc-950 mb-1">
                     4. Speicherdauer &amp; Ihre Rechte
                   </h3>
                   <p>
