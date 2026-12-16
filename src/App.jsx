@@ -41,6 +41,9 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   }
 });
 
+const SEGOE_PRINT_FONT =
+  '"Segoe Print", "Bradley Hand", "Noteworthy", "Comic Sans MS", cursive, sans-serif';
+
 const DAYS_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
@@ -96,7 +99,7 @@ function CrossEqualsHeart({ className = 'h-6 w-auto' }) {
       />
       <path
         d="M46 14.5H62M46 21.5H62"
-        stroke="#64748B"
+        stroke="#52525B"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
@@ -111,178 +114,85 @@ function CrossEqualsHeart({ className = 'h-6 w-auto' }) {
   );
 }
 
-function MeadowSideBackdrop() {
+function MistCrossesBackdrop() {
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Feines geometrisches Hintergrund-Raster */}
+      {/* Nebel-Grauton wie im Referenzbild */}
       <div
-        className="absolute inset-0 opacity-45"
+        className="absolute inset-0"
         style={{
-          backgroundImage:
-            'radial-gradient(#cbd5e1 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.65), rgba(226,232,240,0.45))',
-          backgroundSize: '28px 28px, 100% 100%'
+          background:
+            'linear-gradient(180deg, #C6C8C7 0%, #B4B6B5 48%, #9B9E9D 82%, #7E8180 100%)'
         }}
       />
 
-      {/* Linke Wiesen- & Hügel-Komposition in Grau mit blutroten Knospen-Akzenten */}
-      <svg
-        viewBox="0 0 420 900"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="hidden lg:block fixed left-0 bottom-0 h-[92vh] w-auto opacity-85"
-        preserveAspectRatio="xMinYMax meet"
-      >
-        {/* Sanfte Lichtstrahlen von oben */}
-        <path d="M0 0L240 0L90 520L0 420Z" fill="url(#leftLightGrad)" opacity="0.55" />
-        <defs>
-          <linearGradient id="leftLightGrad" x1="60" y1="0" x2="120" y2="520" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FFFFFF" stopOpacity="0.85" />
-            <stop offset="1" stopColor="#E2E8F0" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        {/* Hinterer Hügel */}
-        <path
-          d="M0 540C95 500 185 520 265 565V900H0V540Z"
-          fill="#E2E8F0"
-        />
-        {/* Mittlerer Wiesenbogen */}
-        <path
-          d="M0 615C110 565 210 605 310 675V900H0V615Z"
-          fill="#CBD5E1"
-          fillOpacity="0.75"
-        />
-        {/* Vorderer Wiesenrand */}
-        <path
-          d="M0 710C95 675 185 715 255 775V900H0V710Z"
-          fill="#94A3B8"
-          fillOpacity="0.28"
-        />
-
-        {/* Feine Grashalme & Halme mit Knospen */}
-        <path
-          d="M42 735C36 675 24 625 14 580M64 745C66 670 76 610 92 555M88 755C98 695 118 650 142 612M118 770C132 720 152 685 176 658M28 765C20 715 10 675 0 645"
-          stroke="#64748B"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeOpacity="0.55"
-        />
-
-        {/* Blutrote Knospe auf grauem Stängel */}
-        <path
-          d="M92 555C84 510 74 475 62 442"
-          stroke="#475569"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="60"
-          cy="432"
-          rx="9"
-          ry="15"
-          transform="rotate(-18 60 432)"
-          fill="#B91C1C"
-        />
-        <path
-          d="M52 442C55 433 63 431 68 438"
-          stroke="#475569"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-
-        {/* Zweite kleine blutrote Knospe */}
-        <path
-          d="M142 612C148 578 158 552 170 528"
-          stroke="#64748B"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="172"
-          cy="520"
-          rx="7"
-          ry="12"
-          transform="rotate(14 172 520)"
-          fill="#991B1B"
-        />
+      {/* Feine Film-/Nebelkörnung */}
+      <svg className="absolute inset-0 w-full h-full opacity-25 mix-blend-overlay">
+        <filter id="mistGrainFilter">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.82"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#mistGrainFilter)" />
       </svg>
 
-      {/* Rechte Wiesen- & Hügel-Komposition spiegelbildlich */}
+      {/* Sanfte Wolkenbänder & drei Kreuze über dem Horizont */}
       <svg
-        viewBox="0 0 420 900"
+        viewBox="0 0 1440 900"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="hidden lg:block fixed right-0 bottom-0 h-[92vh] w-auto opacity-85"
-        preserveAspectRatio="xMaxYMax meet"
+        className="absolute inset-0 w-full h-full"
+        preserveAspectRatio="xMidYMax slice"
       >
-        <path d="M420 0L180 0L330 520L420 420Z" fill="url(#rightLightGrad)" opacity="0.55" />
         <defs>
-          <linearGradient id="rightLightGrad" x1="360" y1="0" x2="300" y2="520" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FFFFFF" stopOpacity="0.85" />
-            <stop offset="1" stopColor="#E2E8F0" stopOpacity="0" />
+          <radialGradient id="mistGlowUpper" cx="50%" cy="28%" r="48%">
+            <stop offset="0%" stopColor="#E4E5E4" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#B4B6B5" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="cloudBandGrad" x1="0" y1="540" x2="0" y2="820" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#8C8F8E" stopOpacity="0.08" />
+            <stop offset="55%" stopColor="#686B6A" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#3B3D3C" stopOpacity="0.62" />
           </linearGradient>
         </defs>
 
+        <ellipse cx="720" cy="240" rx="680" ry="260" fill="url(#mistGlowUpper)" />
+
+        {/* Weiche Wolkenzüge */}
         <path
-          d="M420 550C325 510 235 530 155 575V900H420V550Z"
-          fill="#E2E8F0"
+          d="M-80 650C120 600 280 635 470 610C660 585 840 645 1060 615C1240 590 1360 620 1520 655V835H-80V650Z"
+          fill="url(#cloudBandGrad)"
         />
         <path
-          d="M420 625C310 575 210 615 110 685V900H420V625Z"
-          fill="#CBD5E1"
-          fillOpacity="0.75"
-        />
-        <path
-          d="M420 715C325 680 235 720 165 780V900H420V715Z"
-          fill="#94A3B8"
-          fillOpacity="0.28"
+          d="M-60 725C160 695 360 735 580 710C800 685 1020 730 1250 700C1350 688 1410 705 1500 720V840H-60V725Z"
+          fill="#5C5F5E"
+          fillOpacity="0.35"
         />
 
-        <path
-          d="M378 735C384 675 396 625 406 580M356 745C354 670 344 610 328 555M332 755C322 695 302 650 278 612M302 770C288 720 268 685 244 658M392 765C400 715 410 675 420 645"
-          stroke="#64748B"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeOpacity="0.55"
-        />
+        {/* Drei Kreuze auf dem fernen Hügelkamm */}
+        <g opacity="0.62" stroke="#27272A" strokeLinecap="round">
+          {/* Linkes Kreuz */}
+          <path d="M548 808V774M538 784H558" strokeWidth="2.8" />
+          {/* Mittleres Kreuz (etwas höher) */}
+          <path d="M720 806V766M708 778H732" strokeWidth="3.2" />
+          {/* Rechtes Kreuz */}
+          <path d="M892 809V777M883 786H901" strokeWidth="2.6" />
+        </g>
 
+        {/* Dunkler Hügelhorizont unten */}
         <path
-          d="M328 555C336 510 346 475 358 442"
-          stroke="#475569"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="360"
-          cy="432"
-          rx="9"
-          ry="15"
-          transform="rotate(18 360 432)"
-          fill="#B91C1C"
+          d="M-40 818C240 796 520 801 760 805C1010 809 1240 798 1480 816V920H-40V818Z"
+          fill="#222323"
         />
         <path
-          d="M368 442C365 433 357 431 352 438"
-          stroke="#475569"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-
-        <path
-          d="M278 612C272 578 262 552 250 528"
-          stroke="#64748B"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="248"
-          cy="520"
-          rx="7"
-          ry="12"
-          transform="rotate(-14 248 520)"
-          fill="#991B1B"
+          d="M-40 842C320 824 680 832 1060 828C1240 826 1370 832 1480 840V920H-40V842Z"
+          fill="#181919"
         />
       </svg>
     </div>
@@ -831,11 +741,14 @@ export function App() {
       : requests.filter((r) => r.category === requestFilter);
 
   return (
-    <div className="relative min-h-screen bg-slate-100 text-zinc-900 flex flex-col font-sans selection:bg-red-800 selection:text-white">
-      <MeadowSideBackdrop />
+    <div
+      style={{ fontFamily: SEGOE_PRINT_FONT }}
+      className="relative min-h-screen text-zinc-900 flex flex-col selection:bg-red-800 selection:text-white"
+    >
+      <MistCrossesBackdrop />
 
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200/90 shadow-sm">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-300/80 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <button
             onClick={() => setActiveTab('vision')}
@@ -866,7 +779,7 @@ export function App() {
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${
                     isActive
                       ? 'bg-red-800 text-white shadow-sm shadow-red-900/25'
-                      : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100'
+                      : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
