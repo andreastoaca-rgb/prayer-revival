@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://prayer-revival.at/sitemap.xml
