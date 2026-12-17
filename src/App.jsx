@@ -26,7 +26,8 @@ import {
   Filter,
   Loader2,
   AlertCircle,
-  Compass
+  Compass,
+  Share2
 } from 'lucide-react';
 
 const supabaseUrl =
@@ -168,7 +169,7 @@ const PRAYER_GUIDE = [
 
 export function App() {
   const [activeTab, setActiveTab] = useState('vision');
-  const [legalModal, setLegalModal] = useState(null); // 'imprint' | 'privacy' | null
+  const [legalModal, setLegalModal] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
@@ -177,7 +178,6 @@ export function App() {
   const currentHour = new Date().getHours();
   const todayObj = weekDays.find((d) => d.isToday) || weekDays[0];
 
-  // Google Font "Nunito" + Zeigefinger-Cursor für alle klickbaren Buttons/Links
   useEffect(() => {
     const linkId = 'google-font-nunito';
     if (!document.getElementById(linkId)) {
@@ -208,15 +208,11 @@ export function App() {
     }
   }, []);
 
-  // Auth user state from Supabase
   const [authUser, setAuthUser] = useState(null);
-
-  // Live data states from Supabase
   const [slots, setSlots] = useState({});
   const [requests, setRequests] = useState([]);
   const [userTimerSessions, setUserTimerSessions] = useState(0);
 
-  // Chain UI states
   const [selectedDayIso, setSelectedDayIso] = useState(todayObj.iso);
   const [chainViewMode, setChainViewMode] = useState('day');
   const [onlyOpenSlots, setOnlyOpenSlots] = useState(false);
@@ -225,7 +221,6 @@ export function App() {
   const [guestCity, setGuestCity] = useState('Wien');
   const [submittingSlot, setSubmittingSlot] = useState(false);
 
-  // Requests UI states
   const [requestFilter, setRequestFilter] = useState('Alle');
   const [newReqTitle, setNewReqTitle] = useState('');
   const [newReqCategory, setNewReqCategory] = useState('Erweckung & Land');
@@ -233,13 +228,11 @@ export function App() {
   const [newReqAnon, setNewReqAnon] = useState(false);
   const [submittingReq, setSubmittingReq] = useState(false);
 
-  // Donations UI states
   const [donationType, setDonationType] = useState('monthly');
   const [donationAmount, setDonationAmount] = useState(25);
   const [customAmount, setCustomAmount] = useState('');
   const [donationSubmitted, setDonationSubmitted] = useState(false);
 
-  // Auth form states
   const [authMode, setAuthMode] = useState('login');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
@@ -248,7 +241,6 @@ export function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authNotice, setAuthNotice] = useState(null);
 
-  // Timer states (60 min = 3600 sec)
   const [secondsLeft, setSecondsLeft] = useState(3600);
   const [timerRunning, setTimerRunning] = useState(false);
 
@@ -268,7 +260,6 @@ export function App() {
     [weekDays]
   );
 
-  // Load all data from Supabase
   const fetchAllData = useCallback(async () => {
     if (!supabase) {
       setLoadingData(false);
@@ -296,12 +287,15 @@ export function App() {
       } else if (slotsRes.data) {
         const mapped = {};
         slotsRes.data.forEach((row) => {
-          mapped[row.slot_key] = {
+          if (!mapped[row.slot_key]) {
+            mapped[row.slot_key] = [];
+          }
+          mapped[row.slot_key].push({
             id: row.id,
             name: row.user_name,
             city: row.city || 'Österreich',
             userId: row.user_id
-          };
+          });
         });
         setSlots(mapped);
       }
@@ -348,7 +342,6 @@ export function App() {
     }
   }, []);
 
-  // Auth listener & initial load
   useEffect(() => {
     if (!supabase) {
       setLoadingData(false);
@@ -375,7 +368,6 @@ export function App() {
 
     fetchAllData();
 
-    // Realtime updates for slots and requests
     const channel = supabase
       .channel('prayer-revival-live')
       .on(
@@ -396,7 +388,6 @@ export function App() {
     };
   }, [fetchAllData, fetchUserSessions]);
 
-  // Derived user profile info
   const userProfile = useMemo(() => {
     if (!authUser) return null;
     const meta = authUser.user_metadata || {};
@@ -409,7 +400,6 @@ export function App() {
     };
   }, [authUser]);
 
-  // Timer effect
   useEffect(() => {
     if (!timerRunning) return;
     const interval = setInterval(() => {
@@ -433,35 +423,41 @@ export function App() {
     return () => clearInterval(interval);
   }, [timerRunning, userProfile, fetchUserSessions, showToast]);
 
-  // Metrics
   const totalWeekSlots = 168;
   const coveredSlotsCount = useMemo(() => {
     return weekDays.reduce((acc, day) => {
-      const countForDay = HOURS.filter((h) => Boolean(slots[`${day.iso}_${h}`])).length;
+      const countForDay = HOURS.filter(
+        (h) => (slots[`${day.iso}_${h}`]?.length || 0) > 0
+      ).length;
       return acc + countForDay;
     }, 0);
   }, [weekDays, slots]);
 
   const coveragePercent = Math.round((coveredSlotsCount / totalWeekSlots) * 100);
-  const currentActivePrayer = slots[`${todayObj.iso}_${currentHour}`];
+  const currentActivePrayers = slots[`${todayObj.iso}_${currentHour}`] || [];
+  const currentActivePrayer = currentActivePrayers[0];
 
   const userSlotsList = useMemo(() => {
     if (!userProfile) return [];
-    return Object.entries(slots)
-      .filter(([, val]) => val.userId === userProfile.id)
-      .map(([key, val]) => {
-        const [iso, h] = key.split('_');
-        const dayObj = weekDays.find((d) => d.iso === iso);
-        return {
-          key,
-          iso,
-          hour: Number(h),
-          dayName: dayObj ? dayObj.name : iso,
-          formattedDate: dayObj ? dayObj.formatted : iso,
-          city: val.city
-        };
-      })
-      .sort((a, b) => (a.iso === b.iso ? a.hour - b.hour : a.iso.localeCompare(b.iso)));
+    const list = [];
+    Object.entries(slots).forEach(([key, entries]) => {
+      entries.forEach((val) => {
+        if (val.userId === userProfile.id) {
+          const [iso, h] = key.split('_');
+          const dayObj = weekDays.find((d) => d.iso === iso);
+          list.push({
+            key: `${key}_${val.id}`,
+            id: val.id,
+            iso,
+            hour: Number(h),
+            dayName: dayObj ? dayObj.name : iso,
+            formattedDate: dayObj ? dayObj.formatted : iso,
+            city: val.city
+          });
+        }
+      });
+    });
+    return list.sort((a, b) => (a.iso === b.iso ? a.hour - b.hour : a.iso.localeCompare(b.iso)));
   }, [slots, userProfile, weekDays]);
 
   const userSupportedRequests = useMemo(() => {
@@ -471,7 +467,37 @@ export function App() {
 
   const totalUserHours = userSlotsList.length + userTimerSessions;
 
-  // Handlers
+  const handleShareSite = async () => {
+    const shareUrl = window.location.href;
+    const shareData = {
+      title: 'Prayer Revival – 24/7 Gebet für Österreich',
+      text: 'Komm mit ins Gebet für Österreich – hier kannst du eine Gebetsstunde übernehmen oder ein Anliegen teilen:',
+      url: shareUrl
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          showToast('error', 'Teilen konnte nicht gestartet werden.');
+        }
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('success', 'Link wurde in die Zwischenablage kopiert!');
+    } catch {
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(`${shareData.text} ${shareUrl}`)}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+    }
+  };
+
   const handleToggleSlot = async (dayIso, hour) => {
     if (!supabase) {
       showToast('error', 'Datenbankverbindung fehlt noch.');
@@ -479,24 +505,23 @@ export function App() {
     }
 
     const key = `${dayIso}_${hour}`;
-    const existing = slots[key];
+    const entries = slots[key] || [];
+    const myEntry = userProfile
+      ? entries.find((e) => e.userId === userProfile.id)
+      : null;
 
-    if (existing) {
-      if (userProfile && existing.userId === userProfile.id) {
-        const { error } = await supabase
-          .from('prayer_slots')
-          .delete()
-          .eq('slot_key', key)
-          .eq('user_id', userProfile.id);
+    if (myEntry) {
+      const { error } = await supabase
+        .from('prayer_slots')
+        .delete()
+        .eq('slot_key', key)
+        .eq('user_id', userProfile.id);
 
-        if (error) {
-          showToast('error', `Konnte Eintrag nicht entfernen: ${error.message}`);
-        } else {
-          await fetchAllData();
-          showToast('success', 'Gebetsstunde wieder freigegeben.');
-        }
+      if (error) {
+        showToast('error', `Konnte Eintrag nicht entfernen: ${error.message}`);
       } else {
-        showToast('error', `Diese Stunde ist bereits von ${existing.name} besetzt.`);
+        await fetchAllData();
+        showToast('success', 'Gebetsstunde wieder freigegeben.');
       }
       return;
     }
@@ -523,7 +548,7 @@ export function App() {
         await fetchAllData();
       } else {
         await fetchAllData();
-        showToast('success', 'Danke! Deine Gebetsstunde ist eingetragen.');
+        showToast('success', 'Danke! Du bist für diese Gebetsstunde eingetragen.');
       }
     } else {
       setGuestModalSlot({ dayIso, hour });
@@ -721,7 +746,7 @@ export function App() {
 
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 bg-white border-b border-zinc-300 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('vision')}
@@ -767,15 +792,28 @@ export function App() {
             })}
           </nav>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="cursor-pointer md:hidden p-2 rounded-lg text-zinc-800 hover:bg-zinc-100"
-            aria-label="Menü öffnen"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Share Button & Mobile Menu Button */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShareSite}
+              title="Webseite teilen"
+              aria-label="Webseite teilen"
+              className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold text-zinc-800 hover:text-red-800 hover:bg-zinc-100 border border-zinc-200 transition"
+            >
+              <Share2 className="w-4 h-4 text-red-800" />
+              <span className="hidden sm:inline">Teilen</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="cursor-pointer md:hidden p-2 rounded-lg text-zinc-800 hover:bg-zinc-100"
+              aria-label="Menü öffnen"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Nav Drawer */}
@@ -929,7 +967,11 @@ export function App() {
                   </div>
                   <h3 className="text-xl font-extrabold text-zinc-950">
                     {currentActivePrayer
-                      ? `${currentActivePrayer.name} (${currentActivePrayer.city})`
+                      ? `${currentActivePrayer.name} (${currentActivePrayer.city})${
+                          currentActivePrayers.length > 1
+                            ? ` + ${currentActivePrayers.length - 1}`
+                            : ''
+                        }`
                       : 'Diese Stunde ist noch frei!'}
                   </h3>
                   <p className="text-sm text-zinc-700">
@@ -997,7 +1039,7 @@ export function App() {
         {/* TAB 2: 24/7 PRAYER CHAIN */}
         {activeTab === 'chain' && (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5 flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950">
                   24/7 Gebetskette – Aktuelle Woche
@@ -1006,9 +1048,15 @@ export function App() {
                   Wähle deinen Tag und eine Stunde aus, um dich für das Gebet einzutragen (
                   {coveredSlotsCount} von 168 Stunden besetzt).
                 </p>
+                <p className="text-xs text-zinc-600 mt-2 bg-red-50/70 border border-red-200/80 rounded-xl px-3.5 py-2 leading-relaxed">
+                  <strong className="text-red-900">Wichtig:</strong> Du musst dich nicht verpflichtet
+                  fühlen, die vollen 60 Minuten am Stück durchzubeten. Es geht nicht um Zwang,
+                  sondern darum, diese Stunde im Herzen zu tragen und so oft und so lange zu beten,
+                  wie es dir möglich ist – damit die Gebetskette gemeinsam weiterläuft.
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setOnlyOpenSlots(!onlyOpenSlots)}
@@ -1061,8 +1109,8 @@ export function App() {
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
                       {weekDays.map((day) => {
-                        const dayCount = HOURS.filter((h) =>
-                          Boolean(slots[`${day.iso}_${h}`])
+                        const dayCount = HOURS.filter(
+                          (h) => (slots[`${day.iso}_${h}`]?.length || 0) > 0
                         ).length;
                         const isSelected = day.iso === selectedDayIso;
                         return (
@@ -1112,12 +1160,14 @@ export function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {HOURS.filter((h) => {
                         if (isSlotPast(selectedDayObj.iso, h)) return false;
-                        return onlyOpenSlots ? !slots[`${selectedDayObj.iso}_${h}`] : true;
+                        const hasEntries = (slots[`${selectedDayObj.iso}_${h}`]?.length || 0) > 0;
+                        return onlyOpenSlots ? !hasEntries : true;
                       }).map((hour) => {
                         const key = `${selectedDayObj.iso}_${hour}`;
-                        const entry = slots[key];
+                        const entries = slots[key] || [];
+                        const hasEntries = entries.length > 0;
                         const isMine =
-                          userProfile && entry && entry.userId === userProfile.id;
+                          userProfile && entries.some((e) => e.userId === userProfile.id);
                         const timeLabel = `${String(hour).padStart(2, '0')}:00 – ${String(
                           (hour + 1) % 24
                         ).padStart(2, '0')}:00`;
@@ -1128,7 +1178,7 @@ export function App() {
                             className={`rounded-xl p-4 border flex flex-col justify-between transition ${
                               isMine
                                 ? 'bg-red-50 border-red-800 shadow-md'
-                                : entry
+                                : hasEntries
                                 ? 'bg-white border-zinc-300 shadow-sm'
                                 : 'bg-white border-zinc-300 hover:border-red-600 shadow-sm'
                             }`}
@@ -1138,10 +1188,11 @@ export function App() {
                                 <span className="font-mono text-sm font-bold text-zinc-950">
                                   {timeLabel}
                                 </span>
-                                {entry ? (
+                                {hasEntries ? (
                                   <span className="inline-flex items-center gap-1 text-xs font-bold text-red-800">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Besetzt
+                                    {entries.length}{' '}
+                                    {entries.length === 1 ? 'Person' : 'Personen'}
                                   </span>
                                 ) : (
                                   <span className="text-xs font-bold text-zinc-800 bg-zinc-100 border border-zinc-300 px-2 py-0.5 rounded-full">
@@ -1150,14 +1201,16 @@ export function App() {
                                 )}
                               </div>
 
-                              <div className="mt-3 min-h-[40px]">
-                                {entry ? (
-                                  <div>
-                                    <p className="text-sm font-bold text-zinc-950">
-                                      {entry.name}
-                                    </p>
-                                    <p className="text-xs text-zinc-600">{entry.city}</p>
-                                  </div>
+                              <div className="mt-3 min-h-[40px] space-y-1.5">
+                                {hasEntries ? (
+                                  entries.map((entry, idx) => (
+                                    <div key={entry.id || idx}>
+                                      <p className="text-sm font-bold text-zinc-950 leading-tight">
+                                        {entry.name}
+                                      </p>
+                                      <p className="text-xs text-zinc-600">{entry.city}</p>
+                                    </div>
+                                  ))
                                 ) : (
                                   <p className="text-xs text-zinc-600">
                                     Noch niemand eingetragen.
@@ -1167,16 +1220,7 @@ export function App() {
                             </div>
 
                             <div className="mt-4">
-                              {!entry ? (
-                                <button
-                                  type="button"
-                                  disabled={submittingSlot}
-                                  onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
-                                  className="cursor-pointer w-full py-2 px-3 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-xs transition"
-                                >
-                                  + Ich bete in dieser Stunde
-                                </button>
-                              ) : isMine ? (
+                              {isMine ? (
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
@@ -1185,9 +1229,16 @@ export function App() {
                                   Austragen
                                 </button>
                               ) : (
-                                <div className="w-full py-2 px-3 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 text-center text-xs font-bold">
-                                  Gebet abgedeckt
-                                </div>
+                                <button
+                                  type="button"
+                                  disabled={submittingSlot}
+                                  onClick={() => handleToggleSlot(selectedDayObj.iso, hour)}
+                                  className="cursor-pointer w-full py-2 px-3 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold text-xs transition"
+                                >
+                                  {hasEntries
+                                    ? '+ Ich bete auch in dieser Stunde'
+                                    : '+ Ich bete in dieser Stunde'}
+                                </button>
                               )}
                             </div>
                           </div>
@@ -1227,12 +1278,14 @@ export function App() {
                             </td>
                             {weekDays.map((day) => {
                               const key = `${day.iso}_${hour}`;
-                              const entry = slots[key];
+                              const entries = slots[key] || [];
+                              const hasEntries = entries.length > 0;
+                              const firstEntry = entries[0];
                               const past = isSlotPast(day.iso, hour);
                               const isMine =
-                                userProfile && entry && entry.userId === userProfile.id;
+                                userProfile && entries.some((e) => e.userId === userProfile.id);
 
-                              if (onlyOpenSlots && entry) {
+                              if (onlyOpenSlots && hasEntries) {
                                 return (
                                   <td
                                     key={day.iso}
@@ -1248,22 +1301,25 @@ export function App() {
                                   key={day.iso}
                                   className="p-1.5 bg-white border-r last:border-r-0 border-zinc-200"
                                 >
-                                  {entry ? (
+                                  {hasEntries ? (
                                     <button
                                       type="button"
-                                      onClick={() => isMine && handleToggleSlot(day.iso, hour)}
+                                      onClick={() => handleToggleSlot(day.iso, hour)}
                                       title={
                                         isMine
                                           ? 'Klicken zum Austragen'
-                                          : `${entry.name} (${entry.city})`
+                                          : `${entries
+                                              .map((e) => `${e.name} (${e.city})`)
+                                              .join(', ')} – Klicken zum Mitbeten`
                                       }
-                                      className={`w-full h-9 px-2 rounded-lg text-xs font-bold truncate text-left transition ${
+                                      className={`cursor-pointer w-full h-9 px-2 rounded-lg text-xs font-bold truncate text-left transition ${
                                         isMine
-                                          ? 'cursor-pointer bg-red-800 text-white'
-                                          : 'cursor-default bg-white text-zinc-950 border border-zinc-300'
+                                          ? 'bg-red-800 text-white'
+                                          : 'bg-white text-zinc-950 border border-zinc-300 hover:border-red-600'
                                       }`}
                                     >
-                                      {entry.name}
+                                      {firstEntry.name}
+                                      {entries.length > 1 ? ` (+${entries.length - 1})` : ''}
                                     </button>
                                   ) : past ? (
                                     <div className="w-full h-9 px-2 rounded-lg bg-white border border-zinc-200 text-zinc-500 text-xs flex items-center justify-center font-semibold">
@@ -1477,7 +1533,7 @@ export function App() {
           </div>
         )}
 
-        {/* TAB 4: DONATIONS (currently hidden in nav, kept ready for future setup) */}
+        {/* TAB 4: DONATIONS */}
         {activeTab === 'donate' && (
           <div className="max-w-4xl mx-auto space-y-8">
             <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 text-center space-y-3">
@@ -1628,7 +1684,6 @@ export function App() {
                   </p>
                 </div>
 
-                {/* Google Quick Login */}
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
@@ -1766,7 +1821,6 @@ export function App() {
               </div>
             ) : (
               <div className="space-y-8">
-                {/* Profile Header */}
                 <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-red-800 text-white font-extrabold text-xl flex items-center justify-center">
@@ -1790,7 +1844,6 @@ export function App() {
                   </button>
                 </div>
 
-                {/* Stats Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-5">
                     <div className="flex items-center gap-2 text-red-800 text-xs font-bold uppercase">
@@ -1826,7 +1879,6 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Personal Slots & Supported Requests */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-4">
                     <div className="flex items-center justify-between">
@@ -1905,7 +1957,6 @@ export function App() {
                   </div>
                 </div>
 
-                {/* 60-Minute Prayer Focus Timer & Guide */}
                 <div className="rounded-2xl bg-white border border-zinc-300 shadow-md p-6 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
