@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Users,
   ArrowRight,
+  ArrowLeft,
   Menu,
   X,
   Play,
@@ -46,6 +47,33 @@ const NUNITO_FONT = '"Nunito", system-ui, -apple-system, BlinkMacSystemFont, "Se
 
 const DAYS_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
+
+function getTabFromPathname() {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  if (path === '/impressum') return 'imprint';
+  if (path === '/datenschutz') return 'privacy';
+  if (path === '/gebetskette') return 'chain';
+  if (path === '/gebetsanliegen') return 'requests';
+  if (path === '/profil' || path === '/login') return 'profile';
+  return 'vision';
+}
+
+function getPathnameFromTab(tab) {
+  switch (tab) {
+    case 'imprint':
+      return '/impressum';
+    case 'privacy':
+      return '/datenschutz';
+    case 'chain':
+      return '/gebetskette';
+    case 'requests':
+      return '/gebetsanliegen';
+    case 'profile':
+      return '/profil';
+    default:
+      return '/';
+  }
+}
 
 function getCurrentWeekDates() {
   const now = new Date();
@@ -168,11 +196,39 @@ const PRAYER_GUIDE = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('vision');
-  const [legalModal, setLegalModal] = useState(null);
+  const [activeTab, setActiveTabState] = useState(() => getTabFromPathname());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
+
+  const navigateTo = useCallback((tab) => {
+    setActiveTabState(tab);
+    const targetPath = getPathnameFromTab(tab);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ tab }, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveTabState(getTabFromPathname());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const titles = {
+      vision: 'Prayer Revival Österreich | 24/7 Gebetskette für Erweckung',
+      chain: '24/7 Gebetskette | Prayer Revival Österreich',
+      requests: 'Gebetsanliegen | Prayer Revival Österreich',
+      profile: 'Mein Profil | Prayer Revival Österreich',
+      imprint: 'Impressum & Offenlegung | Prayer Revival Österreich',
+      privacy: 'Datenschutzerklärung | Prayer Revival Österreich'
+    };
+    document.title = titles[activeTab] || titles.vision;
+  }, [activeTab]);
 
   const weekDays = useMemo(() => getCurrentWeekDates(), []);
   const currentHour = new Date().getHours();
@@ -468,7 +524,7 @@ export function App() {
   const totalUserHours = userSlotsList.length + userTimerSessions;
 
   const handleShareSite = async () => {
-    const shareUrl = window.location.href;
+    const shareUrl = window.location.origin + '/';
     const shareData = {
       title: 'Prayer Revival – 24/7 Gebet für Österreich',
       text: 'Komm mit ins Gebet für Österreich – hier kannst du eine Gebetsstunde übernehmen oder ein Anliegen teilen:',
@@ -625,7 +681,7 @@ export function App() {
 
   const handleTogglePrayForRequest = async (reqItem) => {
     if (!userProfile) {
-      setActiveTab('profile');
+      navigateTo('profile');
       showToast('error', 'Bitte logge dich kurz ein, um verbindlich mitzubeten.');
       return;
     }
@@ -749,7 +805,7 @@ export function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('vision')}
+            onClick={() => navigateTo('vision')}
             className="cursor-pointer flex items-center gap-3 text-left group"
           >
             <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -778,7 +834,7 @@ export function App() {
                 <button
                   type="button"
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateTo(item.id)}
                   className={`cursor-pointer flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all ${
                     isActive
                       ? 'bg-red-800 text-white shadow-sm shadow-red-900/25'
@@ -827,7 +883,7 @@ export function App() {
                   type="button"
                   key={item.id}
                   onClick={() => {
-                    setActiveTab(item.id);
+                    navigateTo(item.id);
                     setMobileMenuOpen(false);
                   }}
                   className={`cursor-pointer w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold ${
@@ -903,7 +959,7 @@ export function App() {
                   <div className="flex flex-wrap gap-4">
                     <button
                       type="button"
-                      onClick={() => setActiveTab('chain')}
+                      onClick={() => navigateTo('chain')}
                       className="cursor-pointer inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold transition shadow-md shadow-red-900/20"
                     >
                       Jetzt Gebetsstunde eintragen
@@ -911,7 +967,7 @@ export function App() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('requests')}
+                      onClick={() => navigateTo('requests')}
                       className="cursor-pointer inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 font-bold border border-zinc-300 transition"
                     >
                       Gebetsanliegen ansehen
@@ -983,7 +1039,7 @@ export function App() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('chain')}
+                  onClick={() => navigateTo('chain')}
                   className="cursor-pointer mt-4 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 font-bold text-sm border border-red-300 transition"
                 >
                   Zur 24/7 Gebetskette →
@@ -1885,7 +1941,7 @@ export function App() {
                       <h2 className="font-extrabold text-zinc-950">Meine eingetragenen Gebetsstunden</h2>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('chain')}
+                        onClick={() => navigateTo('chain')}
                         className="cursor-pointer text-xs text-red-800 font-bold hover:underline"
                       >
                         + Weitere Stunde wählen
@@ -1930,7 +1986,7 @@ export function App() {
                       <h2 className="font-extrabold text-zinc-950">Anliegen, für die ich bete</h2>
                       <button
                         type="button"
-                        onClick={() => setActiveTab('requests')}
+                        onClick={() => navigateTo('requests')}
                         className="cursor-pointer text-xs text-red-800 font-bold hover:underline"
                       >
                         Alle ansehen
@@ -2020,6 +2076,196 @@ export function App() {
             )}
           </div>
         )}
+
+        {/* TAB 6: IMPRESSUM (/impressum) */}
+        {activeTab === 'imprint' && (
+          <div className="max-w-3xl mx-auto rounded-2xl bg-white border border-zinc-300 shadow-lg p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-red-800">
+                Impressum &amp; Offenlegung
+              </h1>
+              <button
+                type="button"
+                onClick={() => navigateTo('vision')}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Zur Startseite
+              </button>
+            </div>
+
+            <div className="space-y-5 text-sm sm:text-base leading-relaxed text-zinc-800">
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  Medieninhaber, Herausgeber &amp; Verantwortlicher
+                </h2>
+                <p>
+                  Andreas Toaca
+                  <br />
+                  Hauptstraße 5, Tür 4
+                  <br />
+                  2391 Kaltenleutgeben
+                  <br />
+                  Österreich
+                </p>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">Kontakt</h2>
+                <p>
+                  E-Mail:{' '}
+                  <a
+                    href="mailto:andreastoaca@gmail.com"
+                    className="text-red-800 font-bold hover:underline"
+                  >
+                    andreastoaca@gmail.com
+                  </a>
+                  <br />
+                  Webseite: https://prayer-revival.at
+                </p>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
+                </h2>
+                <p>
+                  Prayer Revival Austria ist eine unabhängige, überkonfessionelle
+                  christliche Gebetsinitiative. Die Webseite dient der Information,
+                  Vernetzung und Organisation einer kontinuierlichen 24/7-Gebetskette
+                  für Österreich sowie dem Teilen von Gebetsanliegen.
+                </p>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">Haftung für Inhalte</h2>
+                <p>
+                  Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
+                  Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
+                  eingereichten Gebetsanliegen und Beiträge wird keine Gewähr
+                  übernommen.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-zinc-200 flex gap-3">
+              <button
+                type="button"
+                onClick={() => navigateTo('imprint')}
+                className="cursor-pointer px-3.5 py-2 rounded-lg text-xs font-bold bg-red-800 text-white"
+              >
+                Impressum
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('privacy')}
+                className="cursor-pointer px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100"
+              >
+                Datenschutzerklärung
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 7: DATENSCHUTZ (/datenschutz) */}
+        {activeTab === 'privacy' && (
+          <div className="max-w-3xl mx-auto rounded-2xl bg-white border border-zinc-300 shadow-lg p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-red-800">
+                Datenschutzerklärung (DSGVO)
+              </h1>
+              <button
+                type="button"
+                onClick={() => navigateTo('vision')}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Zur Startseite
+              </button>
+            </div>
+
+            <div className="space-y-5 text-sm sm:text-base leading-relaxed text-zinc-800">
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  1. Verantwortlicher für die Datenverarbeitung
+                </h2>
+                <p>
+                  Andreas Toaca, Hauptstraße 5, Tür 4, 2391 Kaltenleutgeben,
+                  Österreich
+                  <br />
+                  E-Mail: andreastoaca@gmail.com
+                </p>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  2. Welche Daten wir verarbeiten
+                </h2>
+                <p>
+                  Beim Besuch der Webseite werden technisch notwendige Verbindungsdaten
+                  (IP-Adresse, Zeitstempel, Browsertyp) zur Auslieferung der Seite
+                  verarbeitet (Art. 6 Abs. 1 lit. f DSGVO). Wenn Sie ein Benutzerkonto
+                  anlegen, Gebetszeiten eintragen oder Gebetsanliegen veröffentlichen,
+                  verarbeiten wir Ihre E-Mail-Adresse, Ihren gewählten Namen sowie
+                  Ihre eingegebenen Inhalte zur Bereitstellung der Plattformfunktionen
+                  (Art. 6 Abs. 1 lit. b und lit. a DSGVO).
+                </p>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  3. Eingesetzte Dienstleister (Auftragsverarbeiter)
+                </h2>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>
+                    <strong>Vercel Inc.</strong> (USA) – Hosting und Bereitstellung
+                    der Webseite.
+                  </li>
+                  <li>
+                    <strong>Supabase Inc.</strong> – Datenbank und
+                    Benutzerauthentifizierung.
+                  </li>
+                  <li>
+                    <strong>Google Ireland Limited</strong> – Optionaler Login über
+                    Google OAuth (nur wenn Sie aktiv „Mit Google fortfahren“ wählen).
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h2 className="font-bold text-zinc-950 mb-1">
+                  4. Speicherdauer &amp; Ihre Rechte
+                </h2>
+                <p>
+                  Ihre Kontodaten und eingetragenen Gebetszeiten bleiben gespeichert,
+                  solange Ihr Benutzerkonto besteht. Sie können Ihr Konto und Ihre
+                  Daten jederzeit in Ihrem Profil löschen oder per E-Mail an
+                  andreastoaca@gmail.com Auskunft, Berichtigung oder Löschung Ihrer
+                  personenbezogenen Daten verlangen. Zudem steht Ihnen ein
+                  Beschwerderecht bei der Österreichischen Datenschutzbehörde
+                  (dsb.gv.at) zu.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-zinc-200 flex gap-3">
+              <button
+                type="button"
+                onClick={() => navigateTo('imprint')}
+                className="cursor-pointer px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100"
+              >
+                Impressum
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('privacy')}
+                className="cursor-pointer px-3.5 py-2 rounded-lg text-xs font-bold bg-red-800 text-white"
+              >
+                Datenschutz
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Guest Modal for Quick Slot Sign-up */}
@@ -2104,197 +2350,30 @@ export function App() {
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5">
-            <button
-              type="button"
-              onClick={() => setLegalModal('imprint')}
+            <a
+              href="/impressum"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('imprint');
+              }}
               className="cursor-pointer hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Impressum
-            </button>
-            <button
-              type="button"
-              onClick={() => setLegalModal('privacy')}
+            </a>
+            <a
+              href="/datenschutz"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('privacy');
+              }}
               className="cursor-pointer hover:text-red-800 font-bold transition-colors underline underline-offset-4"
             >
               Datenschutzerklärung
-            </button>
+            </a>
             <span className="text-zinc-600 font-semibold">prayer-revival.at</span>
           </div>
         </div>
       </footer>
-
-      {/* Rechtliches Modal: Impressum & Datenschutz */}
-      {legalModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 backdrop-blur-sm p-4"
-          onClick={() => setLegalModal(null)}
-        >
-          <div
-            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-zinc-300 p-6 sm:p-8 text-zinc-800 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-4 mb-5">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-red-800">
-                {legalModal === 'imprint'
-                  ? 'Impressum & Offenlegung'
-                  : 'Datenschutzerklärung (DSGVO)'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="cursor-pointer rounded-lg px-3 py-1.5 text-sm font-bold bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 transition-colors"
-              >
-                Schließen ✕
-              </button>
-            </div>
-
-            {legalModal === 'imprint' ? (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    Medieninhaber, Herausgeber &amp; Verantwortlicher
-                  </h3>
-                  <p>
-                    Andreas Toaca
-                    <br />
-                    Hauptstraße 5, Tür 4
-                    <br />
-                    2391 Kaltenleutgeben
-                    <br />
-                    Österreich
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">Kontakt</h3>
-                  <p>
-                    E-Mail:{' '}
-                    <a
-                      href="mailto:andreastoaca@gmail.com"
-                      className="text-red-800 font-bold hover:underline"
-                    >
-                      andreastoaca@gmail.com
-                    </a>
-                    <br />
-                    Webseite: https://prayer-revival.at
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    Grundlegende Richtung (Blattlinie gemäß § 25 Abs. 4 MedienG)
-                  </h3>
-                  <p>
-                    Prayer Revival Austria ist eine unabhängige, überkonfessionelle
-                    christliche Gebetsinitiative. Die Webseite dient der Information,
-                    Vernetzung und Organisation einer kontinuierlichen 24/7-Gebetskette
-                    für Österreich sowie dem Teilen von Gebetsanliegen.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">Haftung für Inhalte</h3>
-                  <p>
-                    Die Inhalte dieser Webseite wurden mit größter Sorgfalt erstellt.
-                    Für die Richtigkeit, Vollständigkeit und Aktualität der von Nutzern
-                    eingereichten Gebetsanliegen und Beiträge wird keine Gewähr
-                    übernommen.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4 text-sm sm:text-base leading-relaxed text-zinc-800">
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    1. Verantwortlicher für die Datenverarbeitung
-                  </h3>
-                  <p>
-                    Andreas Toaca, Hauptstraße 5, Tür 4, 2391 Kaltenleutgeben,
-                    Österreich
-                    <br />
-                    E-Mail: andreastoaca@gmail.com
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    2. Welche Daten wir verarbeiten
-                  </h3>
-                  <p>
-                    Beim Besuch der Webseite werden technisch notwendige Verbindungsdaten
-                    (IP-Adresse, Zeitstempel, Browsertyp) zur Auslieferung der Seite
-                    verarbeitet (Art. 6 Abs. 1 lit. f DSGVO). Wenn Sie ein Benutzerkonto
-                    anlegen, Gebetszeiten eintragen oder Gebetsanliegen veröffentlichen,
-                    verarbeiten wir Ihre E-Mail-Adresse, Ihren gewählten Namen sowie
-                    Ihre eingegebenen Inhalte zur Bereitstellung der Plattformfunktionen
-                    (Art. 6 Abs. 1 lit. b und lit. a DSGVO).
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    3. Eingesetzte Dienstleister (Auftragsverarbeiter)
-                  </h3>
-                  <ul className="list-disc pl-5 space-y-1">
-                    <li>
-                      <strong>Vercel Inc.</strong> (USA) – Hosting und Bereitstellung
-                      der Webseite.
-                    </li>
-                    <li>
-                      <strong>Supabase Inc.</strong> – Datenbank und
-                      Benutzerauthentifizierung.
-                    </li>
-                    <li>
-                      <strong>Google Ireland Limited</strong> – Optionaler Login über
-                      Google OAuth (nur wenn Sie aktiv „Mit Google fortfahren“ wählen).
-                    </li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-zinc-950 mb-1">
-                    4. Speicherdauer &amp; Ihre Rechte
-                  </h3>
-                  <p>
-                    Ihre Kontodaten und eingetragenen Gebetszeiten bleiben gespeichert,
-                    solange Ihr Benutzerkonto besteht. Sie können Ihr Konto und Ihre
-                    Daten jederzeit in Ihrem Profil löschen oder per E-Mail an
-                    andreastoaca@gmail.com Auskunft, Berichtigung oder Löschung Ihrer
-                    personenbezogenen Daten verlangen. Zudem steht Ihnen ein
-                    Beschwerderecht bei der Österreichischen Datenschutzbehörde
-                    (dsb.gv.at) zu.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-6 pt-4 border-t border-zinc-200 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setLegalModal('imprint')}
-                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  legalModal === 'imprint'
-                    ? 'bg-red-800 text-white'
-                    : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
-                }`}
-              >
-                Impressum
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModal('privacy')}
-                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  legalModal === 'privacy'
-                    ? 'bg-red-800 text-white'
-                    : 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-100'
-                }`}
-              >
-                Datenschutz
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
