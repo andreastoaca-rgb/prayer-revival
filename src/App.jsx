@@ -727,7 +727,7 @@ export function App() {
             onClick={() => setActiveTab('vision')}
             className="cursor-pointer flex items-center gap-3 text-left group"
           >
-            <<div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
               <img
                 src="/logo-flamme.png"
                 alt="Prayer Revival Logo"
